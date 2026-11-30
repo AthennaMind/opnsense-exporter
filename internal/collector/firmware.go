@@ -20,6 +20,7 @@ type firmwareCollector struct {
 	productVersion     *prometheus.Desc
 	upgradePackages    *prometheus.Desc
 	upgradeNeedsReboot *prometheus.Desc
+	upgradeSets        *prometheus.Desc
 
 	subsystem string
 	instance  string
@@ -67,6 +68,9 @@ func (c *firmwareCollector) Register(namespace, instanceLabel string, log *slog.
 
 	c.upgradeNeedsReboot = buildPrometheusDesc(c.subsystem, "upgrade_needs_reboot",
 		"upgrade involves reboot", []string{"upgrade_needs_reboot"})
+
+	c.upgradeSets = buildPrometheusDesc(c.subsystem, "upgrade_sets",
+		"sets a major upgrade replaces, by the series it upgrades to", []string{"upgrade_major_version"})
 }
 
 func (c *firmwareCollector) Describe(ch chan<- *prometheus.Desc) {
@@ -79,6 +83,7 @@ func (c *firmwareCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.productVersion
 	ch <- c.upgradePackages
 	ch <- c.upgradeNeedsReboot
+	ch <- c.upgradeSets
 }
 
 func (c *firmwareCollector) update(ch chan<- prometheus.Metric, desc *prometheus.Desc, valueType prometheus.ValueType, value float64, labelValues ...string) {
@@ -102,6 +107,7 @@ func (c *firmwareCollector) Update(client *opnsense.Client, ch chan<- prometheus
 	ch <- prometheus.MustNewConstMetric(c.productVersion, prometheus.GaugeValue, float64(1), data.ProductVersion, c.instance)
 	ch <- prometheus.MustNewConstMetric(c.upgradePackages, prometheus.GaugeValue, float64(data.UpgradePackages), strconv.Itoa(data.UpgradePackages), c.instance)
 	ch <- prometheus.MustNewConstMetric(c.upgradeNeedsReboot, prometheus.GaugeValue, float64(1), data.UpgradeNeedsReboot, c.instance)
+	ch <- prometheus.MustNewConstMetric(c.upgradeSets, prometheus.GaugeValue, float64(data.UpgradeSets), data.UpgradeMajorVersion, c.instance)
 
 	return nil
 }
