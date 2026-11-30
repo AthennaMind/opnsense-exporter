@@ -89,6 +89,7 @@ opnsense_firmware_product_id | Gauge | product_id | Firmware | Product ID (commu
 opnsense_firmware_product_version | Gauge | product_version | Firmware | Product version of OPNsense | --exporter.disable-firmware |
 opnsense_firmware_upgrade_needs_reboot | Gauge | upgrade_needs_reboot | Firmware | Wether the upgrade will involve a reboot | --exporter.disable-firmware |
 opnsense_firmware_upgrade_packages | Gauge | upgrade_packages | Firmware | Amount of packages that will be upgraded during upgrade | --exporter.disable-firmware |
+opnsense_firmware_upgrade_sets | Gauge | upgrade_major_version | Firmware | Amount of sets (packages, kernel, base) a major upgrade replaces, labeled with the series it upgrades to; 0 when none is offered | --exporter.disable-firmware |
 
 ### ARP
 
