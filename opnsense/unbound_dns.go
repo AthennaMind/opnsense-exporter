@@ -1,251 +1,185 @@
 package opnsense
 
 import (
+	"encoding/json"
 	"fmt"
+	"log/slog"
+	"math"
+	"sort"
 	"strconv"
+	"strings"
 )
 
-type unboundDNSStatusResponse struct {
-	Status string `json:"status"`
-	Data   struct {
-		Total struct {
-			Num struct {
-				Queries              string `json:"queries"`
-				QueriesIPRatelimited string `json:"queries_ip_ratelimited"`
-				QueriesCookieValid   string `json:"queries_cookie_valid"`
-				QueriesCookieClient  string `json:"queries_cookie_client"`
-				QueriesCookieInvalid string `json:"queries_cookie_invalid"`
-				Cachehits            string `json:"cachehits"`
-				Cachemiss            string `json:"cachemiss"`
-				Prefetch             string `json:"prefetch"`
-				QueriesTimedOut      string `json:"queries_timed_out"`
-				Expired              string `json:"expired"`
-				Recursivereplies     string `json:"recursivereplies"`
-				Dnscrypt             struct {
-					Crypted   string `json:"crypted"`
-					Cert      string `json:"cert"`
-					Cleartext string `json:"cleartext"`
-					Malformed string `json:"malformed"`
-				} `json:"dnscrypt"`
-			} `json:"num"`
-			Query struct {
-				QueueTimeUs struct {
-					Max string `json:"max"`
-				} `json:"queue_time_us"`
-			} `json:"query"`
-			Requestlist struct {
-				Avg         string `json:"avg"`
-				Max         string `json:"max"`
-				Overwritten string `json:"overwritten"`
-				Exceeded    string `json:"exceeded"`
-				Current     struct {
-					All  string `json:"all"`
-					User string `json:"user"`
-				} `json:"current"`
-			} `json:"requestlist"`
-			Recursion struct {
-				Time struct {
-					Avg    string `json:"avg"`
-					Median string `json:"median"`
-				} `json:"time"`
-			} `json:"recursion"`
-			Tcpusage string `json:"tcpusage"`
-		} `json:"total"`
-		Time struct {
-			Now     string `json:"now"`
-			Up      string `json:"up"`
-			Elapsed string `json:"elapsed"`
-		} `json:"time"`
-		Mem struct {
-			Cache struct {
-				Rrset                string `json:"rrset"`
-				Message              string `json:"message"`
-				DnscryptSharedSecret string `json:"dnscrypt_shared_secret"`
-				DnscryptNonce        string `json:"dnscrypt_nonce"`
-			} `json:"cache"`
-			Mod struct {
-				Iterator  string `json:"iterator"`
-				Validator string `json:"validator"`
-				Respip    string `json:"respip"`
-				Dynlibmod string `json:"dynlibmod"`
-			} `json:"mod"`
-			Streamwait string `json:"streamwait"`
-			HTTP       struct {
-				QueryBuffer    string `json:"query_buffer"`
-				ResponseBuffer string `json:"response_buffer"`
-			} `json:"http"`
-		} `json:"mem"`
-		Num struct {
-			Query struct {
-				Type struct {
-					A     string `json:"A"`
-					Soa   string `json:"SOA"`
-					Ptr   string `json:"PTR"`
-					Mx    string `json:"MX"`
-					Txt   string `json:"TXT"`
-					Aaaa  string `json:"AAAA"`
-					Srv   string `json:"SRV"`
-					Svcb  string `json:"SVCB"`
-					HTTPS string `json:"HTTPS"`
-				} `json:"type"`
-				Class struct {
-					In string `json:"IN"`
-				} `json:"class"`
-				Opcode struct {
-					Query string `json:"QUERY"`
-				} `json:"opcode"`
-				TCP    string `json:"tcp"`
-				Tcpout string `json:"tcpout"`
-				Udpout string `json:"udpout"`
-				TLS    struct {
-					Value  string `json:"__value__"`
-					Resume string `json:"resume"`
-				} `json:"tls"`
-				Ipv6  string `json:"ipv6"`
-				HTTPS string `json:"https"`
-				Flags struct {
-					Qr string `json:"QR"`
-					Aa string `json:"AA"`
-					Tc string `json:"TC"`
-					Rd string `json:"RD"`
-					Ra string `json:"RA"`
-					Z  string `json:"Z"`
-					Ad string `json:"AD"`
-					Cd string `json:"CD"`
-				} `json:"flags"`
-				Edns struct {
-					Present string `json:"present"`
-					Do      string `json:"DO"`
-				} `json:"edns"`
-				Ratelimited string `json:"ratelimited"`
-				Aggressive  struct {
-					Noerror  string `json:"NOERROR"`
-					Nxdomain string `json:"NXDOMAIN"`
-				} `json:"aggressive"`
-				Dnscrypt struct {
-					SharedSecret struct {
-						Cachemiss string `json:"cachemiss"`
-					} `json:"shared_secret"`
-					Replay string `json:"replay"`
-				} `json:"dnscrypt"`
-				Authzone struct {
-					Up   string `json:"up"`
-					Down string `json:"down"`
-				} `json:"authzone"`
-			} `json:"query"`
-			Answer struct {
-				Rcode struct {
-					Noerror  string `json:"NOERROR"`
-					Formerr  string `json:"FORMERR"`
-					Servfail string `json:"SERVFAIL"`
-					Nxdomain string `json:"NXDOMAIN"`
-					Notimpl  string `json:"NOTIMPL"`
-					Refused  string `json:"REFUSED"`
-					Nodata   string `json:"nodata"`
-				} `json:"rcode"`
-				Secure string `json:"secure"`
-				Bogus  string `json:"bogus"`
-			} `json:"answer"`
-			Rrset struct {
-				Bogus string `json:"bogus"`
-			} `json:"rrset"`
-		} `json:"num"`
-		Unwanted struct {
-			Queries string `json:"queries"`
-			Replies string `json:"replies"`
-		} `json:"unwanted"`
-		Msg struct {
-			Cache struct {
-				Count         string `json:"count"`
-				MaxCollisions string `json:"max_collisions"`
-			} `json:"cache"`
-		} `json:"msg"`
-		Rrset struct {
-			Cache struct {
-				Count         string `json:"count"`
-				MaxCollisions string `json:"max_collisions"`
-			} `json:"cache"`
-		} `json:"rrset"`
-		Infra struct {
-			Cache struct {
-				Count string `json:"count"`
-			} `json:"cache"`
-		} `json:"infra"`
-		Key struct {
-			Cache struct {
-				Count string `json:"count"`
-			} `json:"cache"`
-		} `json:"key"`
-		DnscryptSharedSecret struct {
-			Cache struct {
-				Count string `json:"count"`
-			} `json:"cache"`
-		} `json:"dnscrypt_shared_secret"`
-		DnscryptNonce struct {
-			Cache struct {
-				Count string `json:"count"`
-			} `json:"cache"`
-		} `json:"dnscrypt_nonce"`
-	} `json:"data"`
+// unboundValueKey is the key OPNsense uses when a stat name is both a value
+// and a prefix of other stats. Example: "num.query.tls" and
+// "num.query.tls.resume" become {"tls": {"__value__": "0", "resume": "0"}}.
+const unboundValueKey = "__value__"
+
+// unboundHistogramKey holds the recursion time histogram. It is a list,
+// not a nested object, so it is decoded on its own.
+const unboundHistogramKey = "histogram"
+
+// unboundDNSStatsResponse is the payload of api/unbound/diagnostics/stats.
+// OPNsense runs "unbound-control stats_noreset" and turns the flat
+// "key=value" lines into nested JSON. The set of keys depends on the
+// unbound version and on the Extended Statistics setting. Query types and
+// rcodes only show up once seen. So the data is kept raw here and
+// flattened back into the original unbound stat names.
+type unboundDNSStatsResponse struct {
+	Status string                     `json:"status"`
+	Data   map[string]json.RawMessage `json:"data"`
 }
 
-type UnboundDNSOverview struct {
-	AnswerRcodes      map[string]int
-	QueryTypes        map[string]int
-	Total             int
-	BlocklistSize     int
-	Passed            int
-	AnswerRcodesTotal int
-	AnswerBogusTotal  int
-	AnswerSecureTotal int
-	UptimeSeconds     float64
+// unboundDNSHistogramEntry is one histogram bucket as sent by OPNsense.
+// From and To are [seconds, microseconds] pairs.
+type unboundDNSHistogramEntry struct {
+	From  []float64   `json:"from"`
+	To    []float64   `json:"to"`
+	Value json.Number `json:"value"`
 }
 
-func (c *Client) FetchUnboundOverview() (UnboundDNSOverview, *APICallError) {
-	var response unboundDNSStatusResponse
+// UnboundDNSHistogramBucket is one recursion time bucket. Count is not
+// cumulative. It holds the replies that took less than UpperBound seconds
+// and at least the upper bound of the previous bucket.
+type UnboundDNSHistogramBucket struct {
+	UpperBound float64
+	Count      uint64
+}
+
+// UnboundDNSStats holds the unbound resolver statistics.
+type UnboundDNSStats struct {
+	UptimeSeconds float64
+	// Values maps unbound stat names such as "total.num.queries" or
+	// "num.query.type.A" to their value. Stats missing from the response
+	// are missing here too. Values that are not a finite number >= 0 are
+	// dropped, since every unbound stat is a count, a size or a duration.
+	Values map[string]float64
+	// Histogram is the recursion time histogram sorted by upper bound.
+	// Empty when Extended Statistics is disabled or the histogram is
+	// malformed.
+	Histogram []UnboundDNSHistogramBucket
+}
+
+func (c *Client) FetchUnboundStats() (UnboundDNSStats, *APICallError) {
+	var response unboundDNSStatsResponse
 
 	url, ok := c.endpoints["unboundDNSStatus"]
 	if !ok {
-		return UnboundDNSOverview{}, &APICallError{
+		return UnboundDNSStats{}, &APICallError{
 			Endpoint:   "unboundDNSStatus",
 			Message:    "endpoint not found in client endpoints",
 			StatusCode: 0,
 		}
 	}
 	if err := c.do("GET", url, nil, &response); err != nil {
-		return UnboundDNSOverview{}, err
+		return UnboundDNSStats{}, err
 	}
 
-	return parseUnboundOverview(&response, url)
+	return parseUnboundStats(&response, url, c.log)
 }
 
-// parseUnboundOverview transforms the raw API response into the
-// collector-facing overview. It is split from FetchUnboundOverview so the
+// parseUnboundStats transforms the raw API response into the
+// collector facing stats. It is split from FetchUnboundStats so the
 // parsing logic can be exercised by unit tests without an HTTP round trip.
-func parseUnboundOverview(response *unboundDNSStatusResponse, url EndpointPath) (UnboundDNSOverview, *APICallError) {
-	data := UnboundDNSOverview{
-		QueryTypes:   make(map[string]int),
-		AnswerRcodes: make(map[string]int),
-	}
+func parseUnboundStats(response *unboundDNSStatsResponse, url EndpointPath, log *slog.Logger) (UnboundDNSStats, *APICallError) {
+	stats := UnboundDNSStats{Values: make(map[string]float64)}
 
-	uptime, err := strconv.ParseFloat(response.Data.Time.Up, 64)
-	if err != nil {
-		return data, &APICallError{
+	newError := func(format string, args ...any) *APICallError {
+		return &APICallError{
 			Endpoint:   string(url),
-			Message:    fmt.Sprintf("unable to parse uptime %s", err),
+			Message:    fmt.Sprintf(format, args...),
 			StatusCode: 0,
 		}
 	}
-	data.UptimeSeconds = uptime
 
-	var errConvertion *APICallError
-	data.AnswerBogusTotal, errConvertion = parseStringToInt(response.Data.Num.Answer.Bogus, url)
-	if errConvertion != nil {
-		return data, errConvertion
+	if response.Status != "" && !strings.EqualFold(response.Status, "ok") {
+		return stats, newError("unbound stats returned status %q", response.Status)
 	}
-	data.AnswerSecureTotal, errConvertion = parseStringToInt(response.Data.Num.Answer.Secure, url)
-	if errConvertion != nil {
-		return data, errConvertion
+
+	for name, raw := range response.Data {
+		if name == unboundHistogramKey {
+			// A broken histogram must not take the other stats down with it.
+			// A partial histogram would be wrong, so it is dropped whole.
+			buckets, err := parseUnboundHistogram(raw)
+			if err != nil {
+				log.Warn("dropping malformed unbound recursion time histogram",
+					"component", "opnsense-client",
+					"endpoint", string(url),
+					"err", err.Error())
+				continue
+			}
+			stats.Histogram = buckets
+			continue
+		}
+
+		var node any
+		if err := json.Unmarshal(raw, &node); err != nil {
+			return stats, newError("unable to decode %q: %s", name, err)
+		}
+		flattenUnboundStats(name, node, stats.Values)
 	}
-	return data, nil
+
+	uptime, ok := stats.Values["time.up"]
+	if !ok {
+		return stats, newError("time.up missing from unbound stats. Check that unbound is running")
+	}
+	stats.UptimeSeconds = uptime
+
+	return stats, nil
+}
+
+// flattenUnboundStats walks the nested JSON and writes each numeric leaf
+// into out under its dotted unbound stat name.
+func flattenUnboundStats(key string, node any, out map[string]float64) {
+	switch v := node.(type) {
+	case map[string]any:
+		for name, child := range v {
+			childKey := key
+			if name != unboundValueKey {
+				childKey = key + "." + name
+			}
+			flattenUnboundStats(childKey, child, out)
+		}
+	case string:
+		// ParseFloat also accepts "NaN" and "Inf". validUnboundValue drops them.
+		if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil && validUnboundValue(f) {
+			out[key] = f
+		}
+	case float64:
+		if validUnboundValue(v) {
+			out[key] = v
+		}
+	}
+}
+
+// validUnboundValue reports whether v can be a real unbound stat.
+func validUnboundValue(v float64) bool {
+	return v >= 0 && !math.IsInf(v, 0)
+}
+
+func parseUnboundHistogram(raw json.RawMessage) ([]UnboundDNSHistogramBucket, error) {
+	var entries []unboundDNSHistogramEntry
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		return nil, err
+	}
+
+	buckets := make([]UnboundDNSHistogramBucket, 0, len(entries))
+	for _, entry := range entries {
+		if len(entry.To) != 2 || entry.To[0] < 0 || entry.To[1] < 0 {
+			return nil, fmt.Errorf("bucket upper bound %v is not [seconds, microseconds]", entry.To)
+		}
+		count, err := strconv.ParseUint(entry.Value.String(), 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("bucket count %q: %w", entry.Value, err)
+		}
+		buckets = append(buckets, UnboundDNSHistogramBucket{
+			UpperBound: entry.To[0] + entry.To[1]/1e6,
+			Count:      count,
+		})
+	}
+
+	sort.Slice(buckets, func(i, j int) bool {
+		return buckets[i].UpperBound < buckets[j].UpperBound
+	})
+	return buckets, nil
 }
