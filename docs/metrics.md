@@ -138,11 +138,66 @@ opnsense_protocol_icmp_dropped_by_reason_total | CounterVector | reason | Protoc
 
 ### Unbound DNS
 
+Values come from `api/unbound/diagnostics/stats`. Enable Services > Unbound DNS > Advanced > Extended Statistics to get the metrics marked as Extended Statistics only. A metric is only exported when unbound reports it, so the set can vary with the unbound version.
+
 | Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
 | --- | --- | --- | --- | --- | --- |
 opnsense_unbound_dns_uptime_seconds | Gauge | n/a | Unbound | Uptime of the unbound DNS service in seconds | --exporter.disable-unbound |
-opnsense_unbound_dns_answer_bogus_total | Counter | n/a | Unbound | Total number of responses that failed DNSSEC validation | --exporter.disable-unbound |
-opnsense_unbound_dns_answer_secure_total | Counter | n/a | Unbound | Total number of responses that successfully passed DNSSEC validation | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_total | Counter | n/a | Unbound | Total number of queries received | --exporter.disable-unbound |
+opnsense_unbound_dns_cache_hits_total | Counter | n/a | Unbound | Total number of queries answered from cache | --exporter.disable-unbound |
+opnsense_unbound_dns_cache_misses_total | Counter | n/a | Unbound | Total number of queries that needed recursive processing | --exporter.disable-unbound |
+opnsense_unbound_dns_prefetches_total | Counter | n/a | Unbound | Total number of cache prefetches performed | --exporter.disable-unbound |
+opnsense_unbound_dns_expired_replies_total | Counter | n/a | Unbound | Total number of replies that served an expired cache entry | --exporter.disable-unbound |
+opnsense_unbound_dns_recursive_replies_total | Counter | n/a | Unbound | Total number of replies sent to queries that needed recursive processing | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_timed_out_total | Counter | n/a | Unbound | Total number of queries dropped because they waited in the UDP socket buffer too long | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_ip_ratelimited_total | Counter | n/a | Unbound | Total number of queries rate limited by IP | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_discard_timeout_total | Counter | n/a | Unbound | Total number of queries removed due to discard-timeout | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_wait_limit_total | Counter | n/a | Unbound | Total number of queries removed due to wait-limit | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_replyaddr_limit_total | Counter | n/a | Unbound | Total number of queries removed due to reply address limits | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_cookie_total | CounterVector | status | Unbound | Total number of queries by DNS Cookie status (valid, client, invalid) | --exporter.disable-unbound |
+opnsense_unbound_dns_dns_error_reports_total | Counter | n/a | Unbound | Total number of DNS Error Reports generated | --exporter.disable-unbound |
+opnsense_unbound_dns_request_list_overwritten_total | Counter | n/a | Unbound | Total number of requests in the request list overwritten by newer entries | --exporter.disable-unbound |
+opnsense_unbound_dns_request_list_exceeded_total | Counter | n/a | Unbound | Total number of queries dropped because the request list was full | --exporter.disable-unbound |
+opnsense_unbound_dns_request_list_avg | Gauge | n/a | Unbound | Average number of requests in the request list on insert of a new recursive query | --exporter.disable-unbound |
+opnsense_unbound_dns_request_list_max | Gauge | n/a | Unbound | Maximum size attained by the request list | --exporter.disable-unbound |
+opnsense_unbound_dns_request_list_current_all | Gauge | n/a | Unbound | Current size of the request list including internally generated queries | --exporter.disable-unbound |
+opnsense_unbound_dns_request_list_current_user | Gauge | n/a | Unbound | Current size of the request list counting only client queries | --exporter.disable-unbound |
+opnsense_unbound_dns_request_list_current_replies | Gauge | n/a | Unbound | Current number of reply entries waiting on request list entries | --exporter.disable-unbound |
+opnsense_unbound_dns_recursion_time_avg_seconds | Gauge | n/a | Unbound | Average time to answer queries that needed recursive processing in seconds | --exporter.disable-unbound |
+opnsense_unbound_dns_recursion_time_median_seconds | Gauge | n/a | Unbound | Median time to answer queries that needed recursive processing in seconds | --exporter.disable-unbound |
+opnsense_unbound_dns_recursion_time_seconds | Histogram | n/a | Unbound | Histogram of the time to answer queries that needed recursive processing in seconds. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_tcp_buffers_in_use | Gauge | n/a | Unbound | Currently held TCP buffers for incoming connections | --exporter.disable-unbound |
+opnsense_unbound_dns_query_queue_time_max_seconds | Gauge | n/a | Unbound | Maximum time a query waited in the socket buffer in seconds | --exporter.disable-unbound |
+opnsense_unbound_dns_query_types_total | CounterVector | type | Unbound | Total number of queries by query type. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_query_classes_total | CounterVector | class | Unbound | Total number of queries by query class. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_query_opcodes_total | CounterVector | opcode | Unbound | Total number of queries by opcode. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_query_flags_total | CounterVector | flag | Unbound | Total number of queries by header flag set. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_query_aggressive_nsec_total | CounterVector | rcode | Unbound | Total number of queries answered from cached NSEC records by rcode. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_tcp_total | Counter | n/a | Unbound | Total number of queries received over TCP. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_tcp_out_total | Counter | n/a | Unbound | Total number of outgoing queries sent over TCP to other servers. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_udp_out_total | Counter | n/a | Unbound | Total number of outgoing queries sent over UDP to other servers. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_tls_total | Counter | n/a | Unbound | Total number of queries received over TLS. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_tls_resume_total | Counter | n/a | Unbound | Total number of TLS queries that used session resumption. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_https_total | Counter | n/a | Unbound | Total number of queries received over DNS over HTTPS. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_ipv6_total | Counter | n/a | Unbound | Total number of queries received over IPv6. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_edns_present_total | Counter | n/a | Unbound | Total number of queries with an EDNS OPT record. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_edns_do_total | Counter | n/a | Unbound | Total number of queries with the EDNS DO (DNSSEC OK) bit set. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_ratelimited_total | Counter | n/a | Unbound | Total number of queries turned away from upstream servers due to rate limiting. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_queries_authzone_total | CounterVector | direction | Unbound | Total number of queries answered from auth-zone data by direction (up, down). Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_answer_rcodes_total | CounterVector | rcode | Unbound | Total number of answers by rcode. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_answers_nodata_total | Counter | n/a | Unbound | Total number of answers with the pseudo rcode nodata. Also counted as NOERROR. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_answer_secure_total | Counter | n/a | Unbound | Total number of responses that successfully passed DNSSEC validation. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_answer_bogus_total | Counter | n/a | Unbound | Total number of responses that failed DNSSEC validation. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_rrset_bogus_total | Counter | n/a | Unbound | Total number of rrsets marked bogus by the validator. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_validation_operations_total | Counter | n/a | Unbound | Total number of validation operations performed by the validator. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_unwanted_queries_total | Counter | n/a | Unbound | Total number of queries refused or dropped by access control. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_unwanted_replies_total | Counter | n/a | Unbound | Total number of unwanted or unsolicited replies. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_cache_entries | GaugeVector | cache | Unbound | Number of entries in the cache (message, rrset, infra, key, dnscrypt_shared_secret, dnscrypt_nonce). Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_cache_max_collisions | GaugeVector | cache | Unbound | Maximum number of hash table collisions in the cache (message, rrset). Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_memory_caches_bytes | GaugeVector | cache | Unbound | Memory used by caches in bytes. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_memory_modules_bytes | GaugeVector | module | Unbound | Memory used by modules in bytes. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_memory_http_buffers_bytes | GaugeVector | buffer | Unbound | Memory used by DNS over HTTPS buffers in bytes. Extended Statistics only | --exporter.disable-unbound |
+opnsense_unbound_dns_memory_stream_wait_bytes | Gauge | n/a | Unbound | Memory used by the TCP and TLS stream wait buffers in bytes. Extended Statistics only | --exporter.disable-unbound |
 
 ### Kea DHCPv4
 | Metric Name | Type | Labels                                                                                     | Subsystem | Description                                          | Disable Flag                  |
