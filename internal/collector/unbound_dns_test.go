@@ -3,6 +3,7 @@ package collector
 import (
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -47,16 +48,19 @@ func (c *unboundTestCollector) Collect(ch chan<- prometheus.Metric) {
 	c.err = c.Update(c.client, ch)
 }
 
-func TestUnboundDNSCollector(t *testing.T) {
+// newUnboundRegistry serves payload as the stats endpoint and registers
+// the unbound collector in a pedantic registry.
+func newUnboundRegistry(t *testing.T, payload string) (*prometheus.Registry, *unboundTestCollector) {
+	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/unbound/diagnostics/stats" {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, unboundCollectorFixture)
+		_, _ = io.WriteString(w, payload)
 	}))
-	defer server.Close()
+	t.Cleanup(server.Close)
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	client, err := opnsense.NewClient(options.OPNSenseConfig{
@@ -72,7 +76,11 @@ func TestUnboundDNSCollector(t *testing.T) {
 	adapter := &unboundTestCollector{CollectorInstance: collector, client: &client}
 	registry := prometheus.NewPedanticRegistry()
 	registry.MustRegister(adapter)
+	return registry, adapter
+}
 
+func TestUnboundDNSCollector(t *testing.T) {
+	registry, adapter := newUnboundRegistry(t, unboundCollectorFixture)
 	families, gatherErr := registry.Gather()
 	if gatherErr != nil {
 		t.Fatal(gatherErr)
@@ -177,5 +185,93 @@ func TestUnboundDNSCollector(t *testing.T) {
 		if b.GetCumulativeCount() != wantCumulative[i] {
 			t.Errorf("bucket %v cumulative = %d, want %d", b.GetUpperBound(), b.GetCumulativeCount(), wantCumulative[i])
 		}
+	}
+}
+
+func TestUnboundDNSCollectorBogusPayloads(t *testing.T) {
+	const up = `"time":{"up":"1"}`
+	for _, tc := range []struct {
+		name      string
+		payload   string
+		wantErr   bool
+		wantNames []string
+		noNames   []string
+	}{
+		{name: "html login page", payload: `<html>login</html>`, wantErr: true},
+		{name: "empty body", payload: ``, wantErr: true},
+		{name: "data null", payload: `{"status":"ok","data":null}`, wantErr: true},
+		{name: "status failed", payload: `{"status":"failed","message":"unbound not running"}`, wantErr: true},
+		{name: "uptime nan", payload: `{"status":"ok","data":{"time":{"up":"nan"}}}`, wantErr: true},
+		{
+			name:      "nan inf negative values",
+			payload:   `{"status":"ok","data":{` + up + `,"total":{"num":{"queries":"Inf","cachehits":"-inf","cachemiss":"NaN","prefetch":"-5","expired":"","recursivereplies":"3"}}}}`,
+			wantNames: []string{"opnsense_unbound_dns_uptime_seconds", "opnsense_unbound_dns_recursive_replies_total"},
+			noNames:   []string{"opnsense_unbound_dns_queries_total", "opnsense_unbound_dns_cache_hits_total", "opnsense_unbound_dns_cache_misses_total", "opnsense_unbound_dns_prefetches_total", "opnsense_unbound_dns_expired_replies_total"},
+		},
+		{
+			name:      "empty and invalid utf8 family labels",
+			payload:   "{\"status\":\"ok\",\"data\":{" + up + ",\"num\":{\"query\":{\"type\":{\"\":\"5\",\"\xff\xfe\":\"6\",\"A\":\"1\"}}}}}",
+			wantNames: []string{"opnsense_unbound_dns_query_types_total"},
+		},
+		{
+			name:      "broken histogram keeps other metrics",
+			payload:   `{"status":"ok","data":{` + up + `,"total":{"num":{"queries":"9"},"recursion":{"time":{"avg":"0.1"}}},"histogram":[{"to":[0,1],"value":"x"}]}}`,
+			wantNames: []string{"opnsense_unbound_dns_queries_total"},
+			noNames:   []string{"opnsense_unbound_dns_recursion_time_seconds"},
+		},
+		{
+			name:    "histogram without average is skipped",
+			payload: `{"status":"ok","data":{` + up + `,"histogram":[{"to":[0,1],"value":"4"}]}}`,
+			noNames: []string{"opnsense_unbound_dns_recursion_time_seconds"},
+		},
+		{
+			name:    "histogram with nan average is skipped",
+			payload: `{"status":"ok","data":{` + up + `,"total":{"recursion":{"time":{"avg":"nan"}}},"histogram":[{"to":[0,1],"value":"4"}]}}`,
+			noNames: []string{"opnsense_unbound_dns_recursion_time_seconds", "opnsense_unbound_dns_recursion_time_avg_seconds"},
+		},
+		{
+			name:      "duplicate histogram bounds",
+			payload:   `{"status":"ok","data":{` + up + `,"total":{"recursion":{"time":{"avg":"0.1"}}},"histogram":[{"to":[0,1],"value":"1"},{"to":[0,1],"value":"2"}]}}`,
+			wantNames: []string{"opnsense_unbound_dns_recursion_time_seconds"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			registry, adapter := newUnboundRegistry(t, tc.payload)
+			families, gatherErr := registry.Gather()
+			if gatherErr != nil {
+				t.Fatalf("gather must never fail, a failed gather breaks the whole scrape: %v", gatherErr)
+			}
+			collectErr := adapter.err
+			if tc.wantErr {
+				if collectErr == nil || len(families) != 0 {
+					t.Fatalf("want collector error and no metrics, got err=%v metrics=%d", collectErr, len(families))
+				}
+				return
+			}
+			if collectErr != nil {
+				t.Fatalf("unexpected collector error: %v", collectErr)
+			}
+			got := make(map[string]bool, len(families))
+			for _, f := range families {
+				got[f.GetName()] = true
+				for _, m := range f.Metric {
+					for _, v := range []float64{m.GetCounter().GetValue(), m.GetGauge().GetValue(), m.GetHistogram().GetSampleSum()} {
+						if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+							t.Errorf("%s exported bogus value %v", f.GetName(), v)
+						}
+					}
+				}
+			}
+			for _, name := range tc.wantNames {
+				if !got[name] {
+					t.Errorf("%s missing", name)
+				}
+			}
+			for _, name := range tc.noNames {
+				if got[name] {
+					t.Errorf("%s must not be exported", name)
+				}
+			}
+		})
 	}
 }

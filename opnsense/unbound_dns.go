@@ -3,6 +3,8 @@ package opnsense
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -49,10 +51,12 @@ type UnboundDNSStats struct {
 	UptimeSeconds float64
 	// Values maps unbound stat names such as "total.num.queries" or
 	// "num.query.type.A" to their value. Stats missing from the response
-	// are missing here too. Non numeric values are dropped.
+	// are missing here too. Values that are not a finite number >= 0 are
+	// dropped, since every unbound stat is a count, a size or a duration.
 	Values map[string]float64
 	// Histogram is the recursion time histogram sorted by upper bound.
-	// Empty when Extended Statistics is disabled.
+	// Empty when Extended Statistics is disabled or the histogram is
+	// malformed.
 	Histogram []UnboundDNSHistogramBucket
 }
 
@@ -71,13 +75,13 @@ func (c *Client) FetchUnboundStats() (UnboundDNSStats, *APICallError) {
 		return UnboundDNSStats{}, err
 	}
 
-	return parseUnboundStats(&response, url)
+	return parseUnboundStats(&response, url, c.log)
 }
 
 // parseUnboundStats transforms the raw API response into the
 // collector facing stats. It is split from FetchUnboundStats so the
 // parsing logic can be exercised by unit tests without an HTTP round trip.
-func parseUnboundStats(response *unboundDNSStatsResponse, url EndpointPath) (UnboundDNSStats, *APICallError) {
+func parseUnboundStats(response *unboundDNSStatsResponse, url EndpointPath, log *slog.Logger) (UnboundDNSStats, *APICallError) {
 	stats := UnboundDNSStats{Values: make(map[string]float64)}
 
 	newError := func(format string, args ...any) *APICallError {
@@ -94,9 +98,15 @@ func parseUnboundStats(response *unboundDNSStatsResponse, url EndpointPath) (Unb
 
 	for name, raw := range response.Data {
 		if name == unboundHistogramKey {
+			// A broken histogram must not take the other stats down with it.
+			// A partial histogram would be wrong, so it is dropped whole.
 			buckets, err := parseUnboundHistogram(raw)
 			if err != nil {
-				return stats, newError("unable to parse histogram: %s", err)
+				log.Warn("dropping malformed unbound recursion time histogram",
+					"component", "opnsense-client",
+					"endpoint", string(url),
+					"err", err.Error())
+				continue
 			}
 			stats.Histogram = buckets
 			continue
@@ -131,12 +141,20 @@ func flattenUnboundStats(key string, node any, out map[string]float64) {
 			flattenUnboundStats(childKey, child, out)
 		}
 	case string:
-		if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
+		// ParseFloat also accepts "NaN" and "Inf". validUnboundValue drops them.
+		if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil && validUnboundValue(f) {
 			out[key] = f
 		}
 	case float64:
-		out[key] = v
+		if validUnboundValue(v) {
+			out[key] = v
+		}
 	}
+}
+
+// validUnboundValue reports whether v can be a real unbound stat.
+func validUnboundValue(v float64) bool {
+	return v >= 0 && !math.IsInf(v, 0)
 }
 
 func parseUnboundHistogram(raw json.RawMessage) ([]UnboundDNSHistogramBucket, error) {
@@ -147,7 +165,7 @@ func parseUnboundHistogram(raw json.RawMessage) ([]UnboundDNSHistogramBucket, er
 
 	buckets := make([]UnboundDNSHistogramBucket, 0, len(entries))
 	for _, entry := range entries {
-		if len(entry.To) != 2 {
+		if len(entry.To) != 2 || entry.To[0] < 0 || entry.To[1] < 0 {
 			return nil, fmt.Errorf("bucket upper bound %v is not [seconds, microseconds]", entry.To)
 		}
 		count, err := strconv.ParseUint(entry.Value.String(), 10, 64)

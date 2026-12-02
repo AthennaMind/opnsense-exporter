@@ -268,6 +268,17 @@ func (c *unboundDNSCollector) Update(client *opnsense.Client, ch chan<- promethe
 		return err
 	}
 
+	// Label values come from the API. The Must* constructors would panic
+	// on a bad one, and a panic here kills the exporter since Update runs
+	// in its own goroutine. So bad series are logged and skipped.
+	send := func(metric prometheus.Metric, err error) {
+		if err != nil {
+			c.log.Warn("skipping invalid unbound metric", "collector", c.Name(), "err", err.Error())
+			return
+		}
+		ch <- metric
+	}
+
 	for _, m := range c.metrics {
 		value, ok := stats.Values[m.key]
 		if !ok {
@@ -280,7 +291,7 @@ func (c *unboundDNSCollector) Update(client *opnsense.Client, ch chan<- promethe
 		if m.labelValue != "" {
 			labels = []string{m.labelValue, c.instance}
 		}
-		ch <- prometheus.MustNewConstMetric(m.desc, m.valueType, value, labels...)
+		send(prometheus.NewConstMetric(m.desc, m.valueType, value, labels...))
 	}
 
 	for key, value := range stats.Values {
@@ -289,21 +300,23 @@ func (c *unboundDNSCollector) Update(client *opnsense.Client, ch chan<- promethe
 			if !ok || label == "" || slices.Contains(f.exclude, label) {
 				continue
 			}
-			ch <- prometheus.MustNewConstMetric(f.desc, f.valueType, value, label, c.instance)
+			send(prometheus.NewConstMetric(f.desc, f.valueType, value, label, c.instance))
 		}
 	}
 
-	if len(stats.Histogram) > 0 {
+	// Unbound has no histogram sum. The average covers the same recursive
+	// replies the histogram counts, so avg * count gives it. Without the
+	// average the sum is unknown and a zero would fake a 0s latency, so the
+	// histogram is skipped.
+	avg, hasAvg := stats.Values["total.recursion.time.avg"]
+	if len(stats.Histogram) > 0 && hasAvg {
 		var count uint64
 		buckets := make(map[float64]uint64, len(stats.Histogram))
 		for _, b := range stats.Histogram {
 			count += b.Count
 			buckets[b.UpperBound] = count
 		}
-		// Unbound has no histogram sum. The average covers the same
-		// recursive replies the histogram counts, so avg * count gives it.
-		sum := stats.Values["total.recursion.time.avg"] * float64(count)
-		ch <- prometheus.MustNewConstHistogram(c.recursionTime, count, sum, buckets, c.instance)
+		send(prometheus.NewConstHistogram(c.recursionTime, count, avg*float64(count), buckets, c.instance))
 	}
 
 	return nil
