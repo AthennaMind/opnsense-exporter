@@ -2,6 +2,7 @@ package opnsense
 
 import (
 	"log/slog"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -170,6 +171,22 @@ func parseGatewayStatus(statusTranslated string, logger *slog.Logger, originalSt
 	return worst
 }
 
+// gatewayValueUnavailable is what OPNsense sends for delay, stddev and
+// loss when dpinger has no data for a gateway, for example while it is
+// pending or has no address yet. See SettingsController::searchGatewayAction
+// and scripts/routes/gateway_status.php in opnsense/core.
+const gatewayValueUnavailable = "~"
+
+// parseGatewayMonitorValue parses a dpinger value like "1.2 ms" or
+// "0.0 %". Unavailable values return -1 like disabled gateways do,
+// without the warning a malformed value gets.
+func (c *Client) parseGatewayMonitorValue(value string, regex *regexp.Regexp, suffix, name string) float64 {
+	if strings.TrimSpace(value) == gatewayValueUnavailable {
+		return -1.0
+	}
+	return parseStringToFloatWithReplace(value, regex, suffix, name, c.log)
+}
+
 // FetchGateways fetches the gateways status details from the OPNsense API
 // and returns a safe wrapper Gateways struct.
 func (c *Client) FetchGateways() (Gateways, *APICallError) {
@@ -194,9 +211,9 @@ func (c *Client) FetchGateways() (Gateways, *APICallError) {
 		stdDev := -1.0
 		loss := -1.0
 		if !v.Disabled && !parseStringToBool(v.MonitorDisable) {
-			delay = parseStringToFloatWithReplace(v.Delay, c.gatewayRTTRegex, " ms", "rtt", c.log)
-			stdDev = parseStringToFloatWithReplace(v.StdDev, c.gatewayRTTRegex, " ms", "rttd", c.log)
-			loss = parseStringToFloatWithReplace(v.Loss, c.gatewayLossRegex, " %", "loss", c.log)
+			delay = c.parseGatewayMonitorValue(v.Delay, c.gatewayRTTRegex, " ms", "rtt")
+			stdDev = c.parseGatewayMonitorValue(v.StdDev, c.gatewayRTTRegex, " ms", "rttd")
+			loss = c.parseGatewayMonitorValue(v.Loss, c.gatewayLossRegex, " %", "loss")
 		}
 
 		g := Gateway{
@@ -236,23 +253,25 @@ func (c *Client) FetchGateways() (Gateways, *APICallError) {
 			LabelClass:           v.LabelClass,
 		}
 
-		switch {
-		case g.LatencyLow == "":
-			g.LatencyLow = v.CurrentLatencyLow
-		case g.LatencyHigh == "":
-			g.LatencyHigh = v.CurrentLatencyHigh
-		case g.LossLow == "":
-			g.LossLow = v.CurrentLossLow
-		case g.LossHigh == "":
-			g.LossHigh = v.CurrentLossHigh
-		case g.Interval == "":
-			g.Interval = v.CurrentInterval
-		case g.TimePeriod == "":
-			g.TimePeriod = v.CurrentTimePeriod
-		case g.LossInterval == "":
-			g.LossInterval = v.CurrentLossInterval
-		case g.DataLength == "":
-			g.DataLength = v.CurrentDataLength
+		// A setting left empty uses the OPNsense default, which the API
+		// reports in the matching current_* field. Each field falls
+		// back on its own. A switch here only filled the first one.
+		for _, f := range []struct {
+			value   *string
+			current string
+		}{
+			{&g.LatencyLow, v.CurrentLatencyLow},
+			{&g.LatencyHigh, v.CurrentLatencyHigh},
+			{&g.LossLow, v.CurrentLossLow},
+			{&g.LossHigh, v.CurrentLossHigh},
+			{&g.Interval, v.CurrentInterval},
+			{&g.TimePeriod, v.CurrentTimePeriod},
+			{&g.LossInterval, v.CurrentLossInterval},
+			{&g.DataLength, v.CurrentDataLength},
+		} {
+			if *f.value == "" {
+				*f.value = f.current
+			}
 		}
 
 		data.Gateways = append(data.Gateways, g)
