@@ -115,6 +115,22 @@ func main() {
 		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutMbufCollector())
 		logger.Info("mbuf collector disabled")
 	}
+	if !collectorsSwitches.Memory {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutMemoryCollector())
+		logger.Info("memory collector disabled")
+	}
+	if !collectorsSwitches.Swap {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutSwapCollector())
+		logger.Info("swap collector disabled")
+	}
+	if !collectorsSwitches.Disk {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutDiskCollector())
+		logger.Info("disk collector disabled")
+	}
+	if !collectorsSwitches.System {
+		collectorOptionFuncs = append(collectorOptionFuncs, collector.WithoutSystemCollector())
+		logger.Info("system collector disabled")
+	}
 
 	collectorInstance, err := collector.New(&opnsenseClient, logger, *options.InstanceLabel, collectorOptionFuncs...)
 	if err != nil {

@@ -67,6 +67,8 @@ Finaly we have a Grafana dashboard to visualize the data from this exporter. The
 
 > **Note:** The CARP collector calls `api/diagnostics/interface/get_vip_status`, which requires the `Interfaces: Virtual IPs: Status` privilege. Without it the collector logs a `403` on every scrape. Grant the privilege or disable the collector with `--exporter.disable-carp`.
 
+> **Note:** The memory, swap, disk and system collectors read the same API the OPNsense dashboard widgets use, so they need `Lobby: Dashboard` too. Their endpoints are `api/diagnostics/system/system_resources`, `system_swap`, `system_disk` and `system_time`. Disk metrics need OPNsense 26.7.5 or newer. Disable each collector with `--exporter.disable-memory`, `--exporter.disable-swap`, `--exporter.disable-disk` and `--exporter.disable-system`.
+
 > **Note:** PF state usage and mbuf cluster usage require `Lobby: Dashboard`. Their endpoints are `api/diagnostics/firewall/pf_states` and `api/diagnostics/system/system_mbuf`. Disable them independently with `--exporter.disable-pf-states` and `--exporter.disable-mbuf`. Existing firewall packet metrics keep their separate `--exporter.disable-firewall` switch.
 
 ## OPNsense settings
@@ -202,6 +204,10 @@ Gathering metrics for specific subsystems can be disabled with the following fla
 - `--exporter.disable-carp` - Disable the scraping of the CARP VIP status. Defaults to `false`.
 - `--exporter.disable-pf-states` - Disable PF state table usage metrics. Defaults to `false`.
 - `--exporter.disable-mbuf` - Disable mbuf cluster usage metrics. Defaults to `false`.
+- `--exporter.disable-memory` - Disable memory usage metrics. Defaults to `false`.
+- `--exporter.disable-swap` - Disable swap usage metrics. Defaults to `false`.
+- `--exporter.disable-disk` - Disable filesystem usage metrics. Defaults to `false`.
+- `--exporter.disable-system` - Disable uptime and load average metrics. Defaults to `false`.
 
 To disable the exporter metrics itself use the following flag:
 
@@ -240,6 +246,14 @@ Flags:
                                  Disable PF state table usage metrics ($OPNSENSE_EXPORTER_DISABLE_PF_STATES)
       --[no-]exporter.disable-mbuf
                                  Disable mbuf cluster usage metrics ($OPNSENSE_EXPORTER_DISABLE_MBUF)
+      --[no-]exporter.disable-memory
+                                 Disable memory usage metrics ($OPNSENSE_EXPORTER_DISABLE_MEMORY)
+      --[no-]exporter.disable-swap
+                                 Disable swap usage metrics ($OPNSENSE_EXPORTER_DISABLE_SWAP)
+      --[no-]exporter.disable-disk
+                                 Disable filesystem usage metrics ($OPNSENSE_EXPORTER_DISABLE_DISK)
+      --[no-]exporter.disable-system
+                                 Disable uptime and load average metrics ($OPNSENSE_EXPORTER_DISABLE_SYSTEM)
       --web.telemetry-path="/metrics"
                                  Path under which to expose metrics.
       --[no-]web.disable-exporter-metrics

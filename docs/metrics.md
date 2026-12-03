@@ -74,6 +74,40 @@ Mbuf metrics use `mbuf-statistics.cluster-total` and `cluster-max`, matching OPN
 
 Both usage collectors require `Lobby: Dashboard` and run independently of firewall packet statistics. HTTP errors, including missing endpoints, and malformed or incomplete responses emit no usage metrics and increment `opnsense_exporter_endpoint_errors_total` for affected endpoint.
 
+### System resources
+
+These metrics come from the API behind the OPNsense dashboard widgets (Memory, Swap, Disk and System Information). All of them need the `Lobby: Dashboard` privilege.
+
+| Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
+| --- | --- | --- | --- | --- | --- |
+opnsense_memory_total_bytes | Gauge | n/a | Memory | Physical memory in bytes | --exporter.disable-memory |
+opnsense_memory_used_bytes | Gauge | n/a | Memory | Memory in use in bytes as shown by the memory widget. Wired memory, including the ZFS ARC, counts as used | --exporter.disable-memory |
+opnsense_memory_arc_bytes | Gauge | n/a | Memory | ZFS ARC size in bytes. Absent on systems without ZFS | --exporter.disable-memory |
+opnsense_swap_total_bytes | Gauge | device | Swap | Swap space in bytes by device | --exporter.disable-swap |
+opnsense_swap_used_bytes | Gauge | device | Swap | Used swap space in bytes by device | --exporter.disable-swap |
+opnsense_disk_total_bytes | Gauge | device, type, mountpoint | Disk | Filesystem size in bytes | --exporter.disable-disk |
+opnsense_disk_used_bytes | Gauge | device, type, mountpoint | Disk | Used filesystem space in bytes | --exporter.disable-disk |
+opnsense_disk_available_bytes | Gauge | device, type, mountpoint | Disk | Space available to unprivileged users in bytes. Negative on UFS when the reserved space is in use | --exporter.disable-disk |
+opnsense_system_uptime_seconds | Gauge | n/a | System | Time since the system booted in seconds | --exporter.disable-system |
+opnsense_system_load1 | Gauge | n/a | System | 1 minute load average | --exporter.disable-system |
+opnsense_system_load5 | Gauge | n/a | System | 5 minute load average | --exporter.disable-system |
+opnsense_system_load15 | Gauge | n/a | System | 15 minute load average | --exporter.disable-system |
+
+Useful queries:
+
+- Memory usage percentage: `100 * opnsense_memory_used_bytes / opnsense_memory_total_bytes`
+- Memory used outside the ARC: `opnsense_memory_used_bytes - opnsense_memory_arc_bytes`
+- Swap usage percentage: `100 * sum(opnsense_swap_used_bytes) / sum(opnsense_swap_total_bytes)`
+- Root filesystem usage percentage: `100 * opnsense_disk_used_bytes{mountpoint="/"} / opnsense_disk_total_bytes{mountpoint="/"}`
+
+CPU usage is not exported. OPNsense only offers it as a stream (`api/diagnostics/cpu_usage/stream`) that starts `iostat` on the firewall, keeps a PHP worker busy and takes one of the 15 stream slots dashboard users share. A monitor should not load the system it watches like that, and the sample would mostly show the exporter's own API calls. Use the load average above as a CPU pressure signal, or `node_exporter` on the firewall for CPU time counters.
+
+Memory "used" matches the dashboard widget. It counts every page that is not free, inactive, cached or laundry, so the ZFS ARC is part of it. The widget shows ARC next to it for this reason.
+
+Disk metrics need OPNsense 26.7.5 or newer. Older releases only send rounded sizes like `1.65G`, and the collector reports an error instead of guessing. Use `--exporter.disable-disk` there.
+
+Swap sizes come from `swapinfo -k` and are converted to bytes. A box without swap reports no swap metrics and no error. HTTP errors and malformed or incomplete responses emit no metrics for that collector and increment `opnsense_exporter_endpoint_errors_total` for the endpoint.
+
 ### Firmware
 
 ![firmware](assets/firmware.png)
