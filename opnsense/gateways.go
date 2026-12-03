@@ -253,23 +253,25 @@ func (c *Client) FetchGateways() (Gateways, *APICallError) {
 			LabelClass:           v.LabelClass,
 		}
 
-		switch {
-		case g.LatencyLow == "":
-			g.LatencyLow = v.CurrentLatencyLow
-		case g.LatencyHigh == "":
-			g.LatencyHigh = v.CurrentLatencyHigh
-		case g.LossLow == "":
-			g.LossLow = v.CurrentLossLow
-		case g.LossHigh == "":
-			g.LossHigh = v.CurrentLossHigh
-		case g.Interval == "":
-			g.Interval = v.CurrentInterval
-		case g.TimePeriod == "":
-			g.TimePeriod = v.CurrentTimePeriod
-		case g.LossInterval == "":
-			g.LossInterval = v.CurrentLossInterval
-		case g.DataLength == "":
-			g.DataLength = v.CurrentDataLength
+		// A setting left empty uses the OPNsense default, which the API
+		// reports in the matching current_* field. Each field falls
+		// back on its own. A switch here only filled the first one.
+		for _, f := range []struct {
+			value   *string
+			current string
+		}{
+			{&g.LatencyLow, v.CurrentLatencyLow},
+			{&g.LatencyHigh, v.CurrentLatencyHigh},
+			{&g.LossLow, v.CurrentLossLow},
+			{&g.LossHigh, v.CurrentLossHigh},
+			{&g.Interval, v.CurrentInterval},
+			{&g.TimePeriod, v.CurrentTimePeriod},
+			{&g.LossInterval, v.CurrentLossInterval},
+			{&g.DataLength, v.CurrentDataLength},
+		} {
+			if *f.value == "" {
+				*f.value = f.current
+			}
 		}
 
 		data.Gateways = append(data.Gateways, g)

@@ -101,3 +101,45 @@ func TestFetchGatewaysUnavailableMonitorValues(t *testing.T) {
 		t.Errorf("want exactly one warning for the malformed value, got %d:\n%s", n, logs.String())
 	}
 }
+
+// Empty thresholds must each fall back to the current_* default.
+// Before, only the first empty field did and the rest became 0.
+func TestFetchGatewaysThresholdDefaults(t *testing.T) {
+	const defaults = `"current_latencylow":"200","current_latencyhigh":"500","current_losslow":"10","current_losshigh":"20",` +
+		`"current_interval":"1","current_time_period":"60","current_loss_interval":"4","current_data_length":"1"`
+	const payload = `{"rows":[
+		{"name":"DEFAULTS","monitor_disable":"0","status":"Online","delay":"1.0 ms","stddev":"0.1 ms","loss":"0.0 %",` +
+		`"latencylow":"","latencyhigh":"","losslow":"","losshigh":"","interval":"","time_period":"","loss_interval":"","data_length":"",` + defaults + `},
+		{"name":"CUSTOM","monitor_disable":"0","status":"Online","delay":"1.0 ms","stddev":"0.1 ms","loss":"0.0 %",` +
+		`"latencylow":"100","latencyhigh":"","losslow":"","losshigh":"30","interval":"","time_period":"120","loss_interval":"","data_length":"",` + defaults + `}
+	]}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, payload)
+	}))
+	defer server.Close()
+	client, err := NewClient(options.OPNSenseConfig{
+		Protocol: "http",
+		Host:     strings.TrimPrefix(server.URL, "http://"),
+	}, "test", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	data, apiErr := client.FetchGateways()
+	if apiErr != nil {
+		t.Fatal(apiErr)
+	}
+	want := map[string][8]string{
+		"DEFAULTS": {"200", "500", "10", "20", "1", "60", "4", "1"},
+		"CUSTOM":   {"100", "500", "10", "30", "1", "120", "4", "1"},
+	}
+	if len(data.Gateways) != len(want) {
+		t.Fatalf("got %d gateways, want %d", len(data.Gateways), len(want))
+	}
+	for _, g := range data.Gateways {
+		got := [8]string{g.LatencyLow, g.LatencyHigh, g.LossLow, g.LossHigh, g.Interval, g.TimePeriod, g.LossInterval, g.DataLength}
+		if got != want[g.Name] {
+			t.Errorf("%s: latency low/high, loss low/high, interval, period, loss interval, data length = %v, want %v", g.Name, got, want[g.Name])
+		}
+	}
+}
