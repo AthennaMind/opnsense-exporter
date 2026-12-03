@@ -5,10 +5,18 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/alecthomas/kingpin/v2"
 )
+
+// DefaultMaxConcurrentRequests keeps all requests of a scrape inside one
+// HTTP/2 connection. The lighttpd in front of the OPNsense API allows 8
+// streams per connection. More requests in flight make the client open
+// extra connections, and lighttpd closes idle ones after 30 seconds, so
+// with a normal scrape interval every scrape would dial them again.
+const DefaultMaxConcurrentRequests = 5
 
 var (
 	opnsenseProtocol = kingpin.Flag(
@@ -31,6 +39,10 @@ var (
 		"opnsense.insecure",
 		"Disable TLS certificate verification",
 	).Envar("OPNSENSE_EXPORTER_OPS_INSECURE").Default("false").Bool()
+	opnsenseMaxConcurrentRequests = kingpin.Flag(
+		"opnsense.max-concurrent-requests",
+		"Maximum number of OPNsense API requests in flight at the same time. OPNsense allows 8 HTTP/2 streams per connection, so values above 8 open extra connections on every scrape",
+	).Envar("OPNSENSE_EXPORTER_OPS_MAX_CONCURRENT_REQUESTS").Default(strconv.Itoa(DefaultMaxConcurrentRequests)).Int()
 )
 
 // ReadFirstLine opens a file and reads its first line.
@@ -95,6 +107,9 @@ type OPNSenseConfig struct {
 	APIKey    string
 	APISecret string
 	Insecure  bool
+	// MaxConcurrentRequests limits API requests in flight.
+	// 0 means DefaultMaxConcurrentRequests.
+	MaxConcurrentRequests int
 }
 
 // Validate checks if the configuration is valid.
@@ -111,6 +126,9 @@ func (c *OPNSenseConfig) Validate() error {
 	}
 	if c.APISecret == "" {
 		return fmt.Errorf("api-secret must be set")
+	}
+	if c.MaxConcurrentRequests < 0 {
+		return fmt.Errorf("max-concurrent-requests must not be negative")
 	}
 	return nil
 }
@@ -130,6 +148,8 @@ func OPNSense() (*OPNSenseConfig, error) {
 		APIKey:    apiKey,
 		APISecret: apiSecret,
 		Insecure:  *opnsenseInsecure,
+
+		MaxConcurrentRequests: *opnsenseMaxConcurrentRequests,
 	}
 
 	if err := conf.Validate(); err != nil {

@@ -176,7 +176,12 @@ To configure where the connection to OPNsense is, use the following flags:
 - `--opnsense.address` - The hostname or IP address of the OPNsense API.
 - `--opnsense.api-key` - The API key to use to connect to the OPNsense API.
 - `--opnsense.api-secret` - The API secret to use to connect to the OPNsense API
+- `--opnsense.max-concurrent-requests` - Maximum number of API requests in flight at the same time. Defaults to `5`.
 - `--exporter.instance-label` - Label to use to identify the instance in every metric. If you have multiple instances of the exporter, you can differentiate them by using different value in this flag, that represents the instance of the target OPNsense. You must not start more then 1 instance of the exporter with the same value in this flag.
+
+A scrape makes about 25 API calls. The exporter sends at most `--opnsense.max-concurrent-requests` of them at once. The lighttpd in front of the OPNsense API allows 8 HTTP/2 streams per connection and closes idle connections after 30 seconds. With the default of 5, every scrape fits in one connection, so a scrape after a normal scrape interval opens one new connection instead of several. It also keeps the PHP load on the firewall low. Values above 8 make every scrape open extra connections.
+
+If `--opnsense.address` resolves to several IP addresses, make sure all of them are reachable from the exporter. Each new connection tries them one by one and waits up to 2 seconds on an address that does not answer.
 
 ### SSL/TLS
 
@@ -280,6 +285,10 @@ Flags:
       --opnsense.api-secret=""   API secret to use to connect to OPNsense API. This flag/ENV or the OPS_API_SECRET_FILE my be
                                  set. ($OPNSENSE_EXPORTER_OPS_API_SECRET)
       --[no-]opnsense.insecure   Disable TLS certificate verification ($OPNSENSE_EXPORTER_OPS_INSECURE)
+      --opnsense.max-concurrent-requests=5
+                                 Maximum number of OPNsense API requests in flight at the same time. OPNsense allows 8
+                                 HTTP/2 streams per connection, so values above 8 open extra connections on every scrape
+                                 ($OPNSENSE_EXPORTER_OPS_MAX_CONCURRENT_REQUESTS)
       --log.level=info           Only log messages with the given severity or above. One of: [debug, info, warn, error]
       --log.format=logfmt        Output format of log messages. One of: [logfmt, json]
 ```
