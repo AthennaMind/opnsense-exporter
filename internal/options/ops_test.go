@@ -27,4 +27,16 @@ func TestOPNSenseConfig(t *testing.T) {
 	if err := conf.Validate(); err != nil {
 		t.Errorf("expected no error, got %v", err)
 	}
+
+	conf.MaxConcurrentRequests = -1
+
+	if err := conf.Validate(); err == nil {
+		t.Errorf("expected negative max-concurrent-requests error, got nil")
+	}
+
+	conf.MaxConcurrentRequests = 8
+
+	if err := conf.Validate(); err != nil {
+		t.Errorf("expected no error, got %v", err)
+	}
 }

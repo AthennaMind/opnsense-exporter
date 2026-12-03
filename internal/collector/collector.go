@@ -37,6 +37,10 @@ const (
 	CarpSubsystem        = "carp"
 	PFStatesSubsystem    = "pf_states"
 	MbufSubsystem        = "mbuf"
+	MemorySubsystem      = "memory"
+	SwapSubsystem        = "swap"
+	DiskSubsystem        = "disk"
+	SystemSubsystem      = "system"
 )
 
 // CollectorInstance is the interface a service specific collectors must implement.
@@ -154,6 +158,26 @@ func WithoutPFStatesCollector() Option {
 // WithoutMbufCollector disables mbuf cluster usage metrics.
 func WithoutMbufCollector() Option {
 	return withoutCollectorInstance(MbufSubsystem)
+}
+
+// WithoutMemoryCollector disables memory usage metrics.
+func WithoutMemoryCollector() Option {
+	return withoutCollectorInstance(MemorySubsystem)
+}
+
+// WithoutSwapCollector disables swap usage metrics.
+func WithoutSwapCollector() Option {
+	return withoutCollectorInstance(SwapSubsystem)
+}
+
+// WithoutDiskCollector disables filesystem usage metrics.
+func WithoutDiskCollector() Option {
+	return withoutCollectorInstance(DiskSubsystem)
+}
+
+// WithoutSystemCollector disables uptime and load average metrics.
+func WithoutSystemCollector() Option {
+	return withoutCollectorInstance(SystemSubsystem)
 }
 
 // New creates a new Collector instance.

@@ -35,6 +35,7 @@ type Client struct {
 	gatewayLossRegex *regexp.Regexp
 	gatewayRTTRegex  *regexp.Regexp
 	log              *slog.Logger
+	requestSlots     chan struct{} // limits requests in flight, see options.DefaultMaxConcurrentRequests
 	headers          map[string]string
 	endpoints        map[EndpointName]EndpointPath
 	baseURL          string
@@ -59,8 +60,14 @@ func NewClient(cfg options.OPNSenseConfig, userAgentVersion string, log *slog.Lo
 	if err != nil {
 		return Client{}, errors.Join(fmt.Errorf("failed to build regex for gatewayRTT calculation"), err)
 	}
+	maxRequests := cfg.MaxConcurrentRequests
+	if maxRequests <= 0 {
+		maxRequests = options.DefaultMaxConcurrentRequests
+	}
+
 	client := Client{
 		log:              log,
+		requestSlots:     make(chan struct{}, maxRequests),
 		baseURL:          fmt.Sprintf("%s://%s", cfg.Protocol, cfg.Host),
 		key:              cfg.APIKey,
 		secret:           cfg.APISecret,
@@ -73,6 +80,10 @@ func NewClient(cfg options.OPNSenseConfig, userAgentVersion string, log *slog.Lo
 			"pfStatisticsByInterface": "api/diagnostics/firewall/pf_statistics/interfaces",
 			"pfStates":                "api/diagnostics/firewall/pf_states",
 			"systemMbuf":              "api/diagnostics/system/system_mbuf",
+			"systemResources":         "api/diagnostics/system/system_resources",
+			"systemSwap":              "api/diagnostics/system/system_swap",
+			"systemDisk":              "api/diagnostics/system/system_disk",
+			"systemTime":              "api/diagnostics/system/system_time",
 			"arp":                     "api/diagnostics/interface/search_arp",
 			"dhcpv4":                  "api/dhcpv4/leases/searchLease",
 			"openVPNInstances":        "api/openvpn/instances/search",
@@ -114,7 +125,9 @@ func NewClient(cfg options.OPNSenseConfig, userAgentVersion string, log *slog.Lo
 				TLSHandshakeTimeout:   3 * time.Second,
 				ExpectContinueTimeout: 1 * time.Second,
 				ForceAttemptHTTP2:     true,
-				MaxIdleConnsPerHost:   runtime.GOMAXPROCS(0) + 1,
+				// Keep a connection for every slot. This matters when a
+				// proxy in front of OPNsense only speaks HTTP/1.1.
+				MaxIdleConnsPerHost: max(runtime.GOMAXPROCS(0)+1, maxRequests),
 			},
 		},
 	}
@@ -162,8 +175,12 @@ func (c *Client) do(method string, path EndpointPath, body io.Reader, responseSt
 			}
 		}
 
+		// The slot is held until the body is read, as the stream is
+		// busy until then. It is released before the retry pause.
+		c.requestSlots <- struct{}{}
 		resp, err := c.httpClient.Do(req)
 		if err != nil {
+			<-c.requestSlots
 			c.log.Error("failed to send request; retrying",
 				"component", "opnsense-client",
 				"err", err.Error())
@@ -171,7 +188,9 @@ func (c *Client) do(method string, path EndpointPath, body io.Reader, responseSt
 			continue
 		}
 
-		return c.handleResponse(resp, path, url, responseStruct)
+		apiErr := c.handleResponse(resp, path, url, responseStruct)
+		<-c.requestSlots
+		return apiErr
 	}
 	return &APICallError{
 		Endpoint:   string(path),

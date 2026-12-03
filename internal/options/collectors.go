@@ -59,6 +59,22 @@ var (
 		"exporter.disable-mbuf",
 		"Disable mbuf cluster usage metrics",
 	).Envar("OPNSENSE_EXPORTER_DISABLE_MBUF").Default("false").Bool()
+	memoryCollectorDisabled = kingpin.Flag(
+		"exporter.disable-memory",
+		"Disable memory usage metrics",
+	).Envar("OPNSENSE_EXPORTER_DISABLE_MEMORY").Default("false").Bool()
+	swapCollectorDisabled = kingpin.Flag(
+		"exporter.disable-swap",
+		"Disable swap usage metrics",
+	).Envar("OPNSENSE_EXPORTER_DISABLE_SWAP").Default("false").Bool()
+	diskCollectorDisabled = kingpin.Flag(
+		"exporter.disable-disk",
+		"Disable filesystem usage metrics",
+	).Envar("OPNSENSE_EXPORTER_DISABLE_DISK").Default("false").Bool()
+	systemCollectorDisabled = kingpin.Flag(
+		"exporter.disable-system",
+		"Disable uptime and load average metrics",
+	).Envar("OPNSENSE_EXPORTER_DISABLE_SYSTEM").Default("false").Bool()
 )
 
 // CollectorsDisableSwitch hold the enabled/disabled state of the collectors
@@ -77,6 +93,10 @@ type CollectorsDisableSwitch struct {
 	Carp        bool
 	PFStates    bool
 	Mbuf        bool
+	Memory      bool
+	Swap        bool
+	Disk        bool
+	System      bool
 }
 
 // CollectorsSwitches returns configured instances of CollectorsDisableSwitch
@@ -96,5 +116,9 @@ func CollectorsSwitches() CollectorsDisableSwitch {
 		Carp:        !*carpCollectorDisabled,
 		PFStates:    !*pfStatesCollectorDisabled,
 		Mbuf:        !*mbufCollectorDisabled,
+		Memory:      !*memoryCollectorDisabled,
+		Swap:        !*swapCollectorDisabled,
+		Disk:        !*diskCollectorDisabled,
+		System:      !*systemCollectorDisabled,
 	}
 }

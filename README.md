@@ -67,6 +67,8 @@ Finaly we have a Grafana dashboard to visualize the data from this exporter. The
 
 > **Note:** The CARP collector calls `api/diagnostics/interface/get_vip_status`, which requires the `Interfaces: Virtual IPs: Status` privilege. Without it the collector logs a `403` on every scrape. Grant the privilege or disable the collector with `--exporter.disable-carp`.
 
+> **Note:** The memory, swap, disk and system collectors read the same API the OPNsense dashboard widgets use, so they need `Lobby: Dashboard` too. Their endpoints are `api/diagnostics/system/system_resources`, `system_swap`, `system_disk` and `system_time`. Disk metrics need OPNsense 26.7.5 or newer. Disable each collector with `--exporter.disable-memory`, `--exporter.disable-swap`, `--exporter.disable-disk` and `--exporter.disable-system`.
+
 > **Note:** PF state usage and mbuf cluster usage require `Lobby: Dashboard`. Their endpoints are `api/diagnostics/firewall/pf_states` and `api/diagnostics/system/system_mbuf`. Disable them independently with `--exporter.disable-pf-states` and `--exporter.disable-mbuf`. Existing firewall packet metrics keep their separate `--exporter.disable-firewall` switch.
 
 ## OPNsense settings
@@ -174,7 +176,12 @@ To configure where the connection to OPNsense is, use the following flags:
 - `--opnsense.address` - The hostname or IP address of the OPNsense API.
 - `--opnsense.api-key` - The API key to use to connect to the OPNsense API.
 - `--opnsense.api-secret` - The API secret to use to connect to the OPNsense API
+- `--opnsense.max-concurrent-requests` - Maximum number of API requests in flight at the same time. Defaults to `5`.
 - `--exporter.instance-label` - Label to use to identify the instance in every metric. If you have multiple instances of the exporter, you can differentiate them by using different value in this flag, that represents the instance of the target OPNsense. You must not start more then 1 instance of the exporter with the same value in this flag.
+
+A scrape makes about 25 API calls. The exporter sends at most `--opnsense.max-concurrent-requests` of them at once. The lighttpd in front of the OPNsense API allows 8 HTTP/2 streams per connection and closes idle connections after 30 seconds. With the default of 5, every scrape fits in one connection, so a scrape after a normal scrape interval opens one new connection instead of several. It also keeps the PHP load on the firewall low. Values above 8 make every scrape open extra connections.
+
+If `--opnsense.address` resolves to several IP addresses, make sure all of them are reachable from the exporter. Each new connection tries them one by one and waits up to 2 seconds on an address that does not answer.
 
 ### SSL/TLS
 
@@ -202,6 +209,10 @@ Gathering metrics for specific subsystems can be disabled with the following fla
 - `--exporter.disable-carp` - Disable the scraping of the CARP VIP status. Defaults to `false`.
 - `--exporter.disable-pf-states` - Disable PF state table usage metrics. Defaults to `false`.
 - `--exporter.disable-mbuf` - Disable mbuf cluster usage metrics. Defaults to `false`.
+- `--exporter.disable-memory` - Disable memory usage metrics. Defaults to `false`.
+- `--exporter.disable-swap` - Disable swap usage metrics. Defaults to `false`.
+- `--exporter.disable-disk` - Disable filesystem usage metrics. Defaults to `false`.
+- `--exporter.disable-system` - Disable uptime and load average metrics. Defaults to `false`.
 
 To disable the exporter metrics itself use the following flag:
 
@@ -240,6 +251,14 @@ Flags:
                                  Disable PF state table usage metrics ($OPNSENSE_EXPORTER_DISABLE_PF_STATES)
       --[no-]exporter.disable-mbuf
                                  Disable mbuf cluster usage metrics ($OPNSENSE_EXPORTER_DISABLE_MBUF)
+      --[no-]exporter.disable-memory
+                                 Disable memory usage metrics ($OPNSENSE_EXPORTER_DISABLE_MEMORY)
+      --[no-]exporter.disable-swap
+                                 Disable swap usage metrics ($OPNSENSE_EXPORTER_DISABLE_SWAP)
+      --[no-]exporter.disable-disk
+                                 Disable filesystem usage metrics ($OPNSENSE_EXPORTER_DISABLE_DISK)
+      --[no-]exporter.disable-system
+                                 Disable uptime and load average metrics ($OPNSENSE_EXPORTER_DISABLE_SYSTEM)
       --web.telemetry-path="/metrics"
                                  Path under which to expose metrics.
       --[no-]web.disable-exporter-metrics
@@ -266,6 +285,10 @@ Flags:
       --opnsense.api-secret=""   API secret to use to connect to OPNsense API. This flag/ENV or the OPS_API_SECRET_FILE my be
                                  set. ($OPNSENSE_EXPORTER_OPS_API_SECRET)
       --[no-]opnsense.insecure   Disable TLS certificate verification ($OPNSENSE_EXPORTER_OPS_INSECURE)
+      --opnsense.max-concurrent-requests=5
+                                 Maximum number of OPNsense API requests in flight at the same time. OPNsense allows 8
+                                 HTTP/2 streams per connection, so values above 8 open extra connections on every scrape
+                                 ($OPNSENSE_EXPORTER_OPS_MAX_CONCURRENT_REQUESTS)
       --log.level=info           Only log messages with the given severity or above. One of: [debug, info, warn, error]
       --log.format=logfmt        Output format of log messages. One of: [logfmt, json]
 ```
