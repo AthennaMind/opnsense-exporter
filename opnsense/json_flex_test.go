@@ -2,6 +2,7 @@ package opnsense
 
 import (
 	"encoding/json"
+	"math"
 	"testing"
 )
 
@@ -37,6 +38,96 @@ func TestFlexInt(t *testing.T) {
 			}
 			if f != tt.want {
 				t.Errorf("flexInt(%q) = %d, want %d", tt.in, f, tt.want)
+			}
+		})
+	}
+}
+
+func TestParseCounter(t *testing.T) {
+	tests := []struct {
+		in      string
+		want    uint64
+		wantErr bool
+	}{
+		{in: "0", want: 0},
+		{in: " 86400 ", want: 86400},
+		{in: "2972631254", want: 2972631254},
+		{in: "18446744073709551615", want: math.MaxUint64},
+		// PHP json_decode turns values above 2^63-1 into floats. This is the
+		// value from #112: udp delivered-packets about 29.6M below zero.
+		{in: "1.8446744073679895e+19", want: 18446744073679894528},
+		{in: "1e3", want: 1000},
+		{in: "-0", want: 0},
+		{in: "18446744073709551616", want: math.MaxUint64},
+		{in: "1e30", want: math.MaxUint64},
+		{in: "", wantErr: true},
+		{in: "-5", wantErr: true},
+		{in: "1.5", wantErr: true},
+		{in: "N/A", wantErr: true},
+		{in: "NaN", wantErr: true},
+		{in: "Inf", wantErr: true},
+		{in: "-Inf", wantErr: true},
+		{in: "0x10", wantErr: true},
+	}
+	for _, tt := range tests {
+		got, err := parseCounter(tt.in)
+		if tt.wantErr {
+			if err == nil {
+				t.Errorf("parseCounter(%q) = %d, want error", tt.in, got)
+			}
+			continue
+		}
+		if err != nil || got != tt.want {
+			t.Errorf("parseCounter(%q) = %d, %v, want %d", tt.in, got, err, tt.want)
+		}
+	}
+}
+
+func TestFlexUint64(t *testing.T) {
+	tests := []struct {
+		name    string
+		in      string
+		want    uint64
+		invalid bool
+	}{
+		{name: "bare number", in: `86400`, want: 86400},
+		{name: "quoted number", in: `"86400"`, want: 86400},
+		{name: "empty string", in: `""`, want: 0},
+		{name: "blank string", in: `"  "`, want: 0},
+		{name: "null", in: `null`, want: 0},
+		{name: "above int32", in: `2972631254`, want: 2972631254},
+		{name: "underflowed counter", in: `1.8446744073679895e+19`, want: 18446744073679894528},
+		{name: "quoted exponent", in: `"1.8446744073679895e+19"`, want: 18446744073679894528},
+		{name: "escaped digits", in: `"\u0034\u0032"`, want: 42},
+		{name: "negative", in: `-5`, invalid: true},
+		{name: "fraction", in: `1.5`, invalid: true},
+		{name: "not a number", in: `"N/A"`, invalid: true},
+		{name: "infinity", in: `"Inf"`, invalid: true},
+		{name: "bool", in: `true`, invalid: true},
+		{name: "object", in: `{"value":1}`, invalid: true},
+		{name: "array", in: `[1]`, invalid: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// A neighbour field must survive whatever the counter holds.
+			var got struct {
+				A flexUint64 `json:"a"`
+				B flexUint64 `json:"b"`
+			}
+			if err := json.Unmarshal([]byte(`{"a":`+tt.in+`,"b":7}`), &got); err != nil {
+				t.Fatalf("decode failed for %s: %v", tt.in, err)
+			}
+			if got.A.invalid != tt.invalid {
+				t.Errorf("invalid = %v, want %v", got.A.invalid, tt.invalid)
+			}
+			if tt.invalid && got.A.raw == "" {
+				t.Error("invalid value without raw text")
+			}
+			if !tt.invalid && got.A.value != tt.want {
+				t.Errorf("value = %d, want %d", got.A.value, tt.want)
+			}
+			if got.B.invalid || got.B.value != 7 {
+				t.Errorf("neighbour = %+v, want 7", got.B)
 			}
 		})
 	}

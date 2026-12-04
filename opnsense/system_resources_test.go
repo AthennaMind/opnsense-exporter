@@ -15,6 +15,12 @@ import (
 // newTestClient serves one fixed response for path.
 func newTestClient(t *testing.T, path string, status int, payload string) *Client {
 	t.Helper()
+	return newTestClientWithLogger(t, path, status, payload, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+// newTestClientWithLogger is newTestClient with the client logging to log.
+func newTestClientWithLogger(t *testing.T, path string, status int, payload string, log *slog.Logger) *Client {
+	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != path {
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
@@ -31,7 +37,7 @@ func newTestClient(t *testing.T, path string, status int, payload string) *Clien
 	client, err := NewClient(options.OPNSenseConfig{
 		Protocol: "http",
 		Host:     strings.TrimPrefix(server.URL, "http://"),
-	}, "test", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	}, "test", log)
 	if err != nil {
 		t.Fatal(err)
 	}
