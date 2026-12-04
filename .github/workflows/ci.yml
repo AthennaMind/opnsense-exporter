@@ -28,6 +28,11 @@ jobs:
           args: --verbose
       - name: Run tests
         run: go test -v ./...
+      # The Docker image is also built for linux/arm/v6, where int is 32
+      # bits. 386 runs natively on this runner and catches the same
+      # overflows.
+      - name: Run tests on 32-bit
+        run: GOARCH=386 go test ./...
 
   build:
     name: Build & Publish on Tag
