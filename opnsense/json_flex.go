@@ -13,18 +13,17 @@ import (
 // OPNsense release and Kea plugin build, a field such as valid_lifetime,
 // expire, state, subnet_id or pool_id may arrive as a bare JSON number
 // (86400), a quoted number ("86400"), an empty string ("") or null. All of
-// these decode into an int.
+// these decode into an int64.
 //
-// Bounds: the token is parsed at the width of the platform int, so the
-// conversion below can never truncate. All release targets are 64-bit,
-// where every legitimate DHCP lease value fits. valid_lifetime tops out
+// Bounds: the token is parsed at 64 bits on every platform. Lease values
+// need that range even on the 32-bit arm/v6 image: valid_lifetime tops out
 // at 0xffffffff (4294967295, the "infinite" lease) and expire is a unix
-// timestamp. A value that overflows int, or any non-numeric token, is
+// timestamp. A value that overflows int64, or any non-numeric token, is
 // returned as an error rather than silently coerced to 0, so a malformed
 // payload surfaces loudly instead of emitting a wrong metric. Empty
 // string and null are treated as a legitimate "absent" value and decode
 // to 0.
-type flexInt int
+type flexInt int64
 
 func (f *flexInt) UnmarshalJSON(b []byte) error {
 	b = bytes.TrimSpace(b)
@@ -48,9 +47,7 @@ func (f *flexInt) UnmarshalJSON(b []byte) error {
 		b = []byte(s)
 	}
 
-	// Bit size 0 parses at the width of int, so the conversion below is
-	// always lossless. Values that overflow int fail here instead.
-	n, err := strconv.ParseInt(string(b), 10, 0)
+	n, err := strconv.ParseInt(string(b), 10, 64)
 	if err != nil {
 		return fmt.Errorf("flexInt: cannot parse %q as integer: %w", string(b), err)
 	}

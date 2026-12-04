@@ -98,3 +98,24 @@ func TestKeaDhcpv4RowAllStringsJSON(t *testing.T) {
 		t.Errorf("IsReserved len = %d, want 1 (reserved)", len(row.IsReserved))
 	}
 }
+
+// An infinite Kea lease is 0xffffffff, above the int range of the 32-bit
+// arm/v6 image. It must decode and reach the exported lease unchanged.
+func TestKeaInfiniteLeaseOn32Bit(t *testing.T) {
+	const payload = `{"rows":[{"if_name":"lan","valid_lifetime":"4294967295","expire":"4294967295"}]}`
+
+	var resp KeaDhcpv4LeasesResponse
+	if err := json.Unmarshal([]byte(payload), &resp); err != nil {
+		t.Fatalf("failed to unmarshal infinite lease: %v", err)
+	}
+	leases, err := parseDHCPv4Leases(resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := leases.Leases[0].ValidLifetime; got != 4294967295 {
+		t.Errorf("ValidLifetime = %d, want 4294967295", got)
+	}
+	if got := leases.Leases[0].Expiration; got != 4294967295 {
+		t.Errorf("Expiration = %d, want 4294967295", got)
+	}
+}
