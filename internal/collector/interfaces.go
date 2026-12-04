@@ -84,12 +84,6 @@ func (c *interfacesCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.collisions
 }
 
-func (c *interfacesCollector) update(ch chan<- prometheus.Metric, desc *prometheus.Desc, valueType prometheus.ValueType, value float64, labelValues ...string) {
-	ch <- prometheus.MustNewConstMetric(
-		desc, valueType, value, labelValues...,
-	)
-}
-
 func (c *interfacesCollector) Update(client *opnsense.Client, ch chan<- prometheus.Metric) *opnsense.APICallError {
 	data, err := client.FetchInterfaces()
 	if err != nil {
@@ -97,14 +91,14 @@ func (c *interfacesCollector) Update(client *opnsense.Client, ch chan<- promethe
 	}
 
 	for _, iface := range data.Interfaces {
-		c.update(ch, c.mtu, prometheus.GaugeValue, float64(iface.MTU), iface.Name, iface.Device, iface.Type, c.instance)
-		c.update(ch, c.bytesReceived, prometheus.CounterValue, float64(iface.BytesReceived), iface.Name, iface.Device, iface.Type, c.instance)
-		c.update(ch, c.bytesTransmited, prometheus.CounterValue, float64(iface.BytesTransmitted), iface.Name, iface.Device, iface.Type, c.instance)
-		c.update(ch, c.multicastsReceived, prometheus.CounterValue, float64(iface.MulticastsReceived), iface.Name, iface.Device, iface.Type, c.instance)
-		c.update(ch, c.multicastsTransmitted, prometheus.CounterValue, float64(iface.MulticastsTransmitted), iface.Name, iface.Device, iface.Type, c.instance)
-		c.update(ch, c.inputErrors, prometheus.CounterValue, float64(iface.InputErrors), iface.Name, iface.Device, iface.Type, c.instance)
-		c.update(ch, c.outputErrors, prometheus.CounterValue, float64(iface.OutputErrors), iface.Name, iface.Device, iface.Type, c.instance)
-		c.update(ch, c.collisions, prometheus.CounterValue, float64(iface.Collisions), iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.mtu, prometheus.GaugeValue, iface.MTU, iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.bytesReceived, prometheus.CounterValue, iface.BytesReceived, iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.bytesTransmited, prometheus.CounterValue, iface.BytesTransmitted, iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.multicastsReceived, prometheus.CounterValue, iface.MulticastsReceived, iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.multicastsTransmitted, prometheus.CounterValue, iface.MulticastsTransmitted, iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.inputErrors, prometheus.CounterValue, iface.InputErrors, iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.outputErrors, prometheus.CounterValue, iface.OutputErrors, iface.Name, iface.Device, iface.Type, c.instance)
+		sendCounter(ch, c.collisions, prometheus.CounterValue, iface.Collisions, iface.Name, iface.Device, iface.Type, c.instance)
 	}
 
 	return nil

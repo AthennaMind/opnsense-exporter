@@ -170,7 +170,7 @@ opnsense_protocol_icmp_calls_total | Counter | n/a | Protocol Statistics | Total
 opnsense_protocol_icmp_sent_packets_total | Counter | n/a | Protocol Statistics | Total Number of sent ICMP packets | n/a |
 opnsense_protocol_icmp_dropped_by_reason_total | CounterVector | reason | Protocol Statistics | Total Number of dropped ICMP packets by reason | n/a |
 
-Protocol counters are read as uint64, like the FreeBSD counters behind them. One unusable value costs only its own series, never the whole collector:
+Protocol, interface, firewall and IPsec counters are read as uint64, like the FreeBSD counters behind them. One unusable value costs only its own series, never the whole collector:
 
 - A counter that goes below zero on the firewall wraps to just under 2^64, and OPNsense sends it in exponent form, for example `1.8446744073679895e+19` for UDP `delivered-packets`. That value is not a count. The series is skipped for that scrape and logged at debug level, so `rate()` does not show a jump of 1.8e19.
 - A value that is not a number at all, such as `N/A` or an object, is skipped and logged as a warning that names the endpoint and the field.

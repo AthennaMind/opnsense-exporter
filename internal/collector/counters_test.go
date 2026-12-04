@@ -107,3 +107,52 @@ func TestProtocolCollectorSkipsUnusableCounters(t *testing.T) {
 		t.Errorf("got %d TCP state series, want 11", n)
 	}
 }
+
+// One unusable interface counter must not cost the collector. The other
+// series of the same interface are still exported.
+func TestInterfacesCollectorSkipsUnusableCounters(t *testing.T) {
+	const payload = `{"interfaces": {"lan": {"name": "LAN", "device": "igc1", "type": "Ethernet",
+		"mtu": "1500", "bytes received": "2972631254", "bytes transmitted": "1.8446744073679895e+19",
+		"multicasts received": "N/A", "multicasts transmitted": "4",
+		"input errors": "0", "output errors": "0", "collisions": "0"}}}`
+	got, err := gatherCollector(t, &interfacesCollector{subsystem: InterfacesSubsystem}, payload)
+	if err != nil {
+		t.Fatalf("collector failed: %v", err)
+	}
+	for _, name := range []string{"opnsense_interfaces_transmitted_bytes_total", "opnsense_interfaces_received_multicasts_total"} {
+		if v, ok := got[name]; ok {
+			t.Errorf("unusable %s exported as %v", name, v)
+		}
+	}
+	for name, want := range map[string]float64{
+		"opnsense_interfaces_mtu_bytes":                    1500,
+		"opnsense_interfaces_received_bytes_total":         2972631254,
+		"opnsense_interfaces_transmitted_multicasts_total": 4,
+	} {
+		if v := got[name]; len(v) != 1 || v[0] != want {
+			t.Errorf("%s = %v, want %v", name, v, want)
+		}
+	}
+}
+
+func TestFirewallCollectorSkipsUnusableCounters(t *testing.T) {
+	const payload = `{"interfaces": {"all": {"in4_pass_packets": 2673891386856, "in4_block_packets": "N/A",
+		"out4_pass_packets": 1.8446744073679895e+19, "out4_block_packets": 0,
+		"in6_pass_packets": 5, "in6_block_packets": 6, "out6_pass_packets": 7, "out6_block_packets": 8}}}`
+	got, err := gatherCollector(t, &firewallCollector{subsystem: FirewallSubsystem}, payload)
+	if err != nil {
+		t.Fatalf("collector failed: %v", err)
+	}
+	total := 0
+	for name, values := range got {
+		if strings.HasPrefix(name, "opnsense_firewall_") {
+			total += len(values)
+		}
+	}
+	if total != 6 {
+		t.Errorf("got %d firewall series, want 6 of 8", total)
+	}
+	if v := got["opnsense_firewall_in_ipv4_pass_packets"]; len(v) != 1 || v[0] != 2673891386856 {
+		t.Errorf("in_ipv4_pass_packets = %v, want 2673891386856", v)
+	}
+}

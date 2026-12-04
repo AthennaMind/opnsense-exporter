@@ -138,34 +138,38 @@ func (c *ipsecCollector) Update(client *opnsense.Client, ch chan<- prometheus.Me
 			phase1.Name,
 			c.instance,
 		)
-		ch <- prometheus.MustNewConstMetric(
+		sendCounter(
+			ch,
 			c.phase1_bytes_in,
 			prometheus.GaugeValue,
-			float64(phase1.BytesIn),
+			phase1.BytesIn,
 			phase1.Phase1desc,
 			phase1.Name,
 			c.instance,
 		)
-		ch <- prometheus.MustNewConstMetric(
+		sendCounter(
+			ch,
 			c.phase1_bytes_out,
 			prometheus.GaugeValue,
-			float64(phase1.BytesOut),
+			phase1.BytesOut,
 			phase1.Phase1desc,
 			phase1.Name,
 			c.instance,
 		)
-		ch <- prometheus.MustNewConstMetric(
+		sendCounter(
+			ch,
 			c.phase1_packets_in,
 			prometheus.GaugeValue,
-			float64(phase1.PacketsIn),
+			phase1.PacketsIn,
 			phase1.Phase1desc,
 			phase1.Name,
 			c.instance,
 		)
-		ch <- prometheus.MustNewConstMetric(
+		sendCounter(
+			ch,
 			c.phase1_packets_out,
 			prometheus.GaugeValue,
-			float64(phase1.PacketsOut),
+			phase1.PacketsOut,
 			phase1.Phase1desc,
 			phase1.Name,
 			c.instance,
@@ -182,10 +186,11 @@ func (c *ipsecCollector) Update(client *opnsense.Client, ch chan<- prometheus.Me
 				phase1.Name,
 				c.instance,
 			)
-			ch <- prometheus.MustNewConstMetric(
+			sendCounter(
+				ch,
 				c.phase2_bytes_in,
 				prometheus.CounterValue,
-				float64(phase2.BytesIn),
+				phase2.BytesIn,
 				phase2.Phase2desc,
 				phase2.Name,
 				phase2.SpiIn,
@@ -193,10 +198,11 @@ func (c *ipsecCollector) Update(client *opnsense.Client, ch chan<- prometheus.Me
 				phase1.Name,
 				c.instance,
 			)
-			ch <- prometheus.MustNewConstMetric(
+			sendCounter(
+				ch,
 				c.phase2_bytes_out,
 				prometheus.CounterValue,
-				float64(phase2.BytesOut),
+				phase2.BytesOut,
 				phase2.Phase2desc,
 				phase2.Name,
 				phase2.SpiIn,
@@ -204,10 +210,11 @@ func (c *ipsecCollector) Update(client *opnsense.Client, ch chan<- prometheus.Me
 				phase1.Name,
 				c.instance,
 			)
-			ch <- prometheus.MustNewConstMetric(
+			sendCounter(
+				ch,
 				c.phase2_packets_in,
 				prometheus.CounterValue,
-				float64(phase2.PacketsIn),
+				phase2.PacketsIn,
 				phase2.Phase2desc,
 				phase2.Name,
 				phase2.SpiIn,
@@ -215,10 +222,11 @@ func (c *ipsecCollector) Update(client *opnsense.Client, ch chan<- prometheus.Me
 				phase1.Name,
 				c.instance,
 			)
-			ch <- prometheus.MustNewConstMetric(
+			sendCounter(
+				ch,
 				c.phase2_packets_out,
 				prometheus.CounterValue,
-				float64(phase2.PacketsOut),
+				phase2.PacketsOut,
 				phase2.Phase2desc,
 				phase2.Name,
 				phase2.SpiIn,
