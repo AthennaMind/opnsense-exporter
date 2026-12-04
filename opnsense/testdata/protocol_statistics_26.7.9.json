@@ -1,0 +1,561 @@
+{
+ "statistics": {
+  "tcp": {
+   "sent-packets": 34909908,
+   "sent-data-packets": 17781948,
+   "sent-data-bytes": 5092276608,
+   "sent-retransmitted-packets": 8771,
+   "sent-retransmitted-bytes": 268712,
+   "sent-unnecessary-retransmitted-packets": 40,
+   "sent-resends-by-mtu-discovery": 0,
+   "sent-ack-only-packets": 16405600,
+   "sent-packets-delayed": 0,
+   "sent-urg-only-packets": 0,
+   "sent-window-probe-packets": 0,
+   "sent-window-update-packets": 75,
+   "sent-control-packets": 713514,
+   "received-packets": 32354028,
+   "received-ack-packets": 15183005,
+   "received-ack-bytes": 4968749501,
+   "received-duplicate-acks": 154651,
+   "received-udp-tunneled-pkts": 0,
+   "received-bad-udp-tunneled-pkts": 0,
+   "received-acks-for-data-not-yet-sent": 0,
+   "received-acks-for-data-never-been-sent": 0,
+   "received-acks-for-data-being-too-old": 0,
+   "received-in-sequence-packets": 15441488,
+   "received-in-sequence-bytes": 2239682821,
+   "received-completely-duplicate-packets": 65872,
+   "received-completely-duplicate-bytes": 511964,
+   "received-old-duplicate-packets": 54,
+   "received-some-duplicate-packets": 0,
+   "received-some-duplicate-bytes": 0,
+   "received-out-of-order": 372690,
+   "received-out-of-order-bytes": 349501691,
+   "received-after-window-packets": 0,
+   "received-after-window-bytes": 0,
+   "received-window-probes": 0,
+   "receive-window-update-packets": 8327,
+   "received-with-dsack-packets": 747,
+   "received-with-dsack-bytes": 11279,
+   "received-with-dsack-bytes-tlp": 0,
+   "received-after-close-packets": 6422,
+   "discard-bad-checksum": 5,
+   "discard-bad-header-offset": 0,
+   "discard-too-short": 0,
+   "discard-reassembly-queue-full": 0,
+   "connection-requests": 190520,
+   "connections-accepts": 331042,
+   "bad-connection-attempts": 0,
+   "listen-queue-overflows": 0,
+   "ignored-in-window-resets": 733069,
+   "connections-established": 521235,
+   "connections-hostcache-rtt": 521120,
+   "connections-hostcache-rttvar": 521120,
+   "connections-hostcache-ssthresh": 450369,
+   "connections-closed": 2883326,
+   "connection-drops": 307837,
+   "connections-updated-rtt-on-close": 354381,
+   "connections-updated-variance-on-close": 354381,
+   "connections-updated-ssthresh-on-close": 137688,
+   "embryonic-connections-dropped": 10,
+   "segments-updated-rtt": 15182999,
+   "segment-update-attempts": 14773708,
+   "retransmit-timeouts": 8787,
+   "connections-dropped-by-retransmit-timeout": 0,
+   "persist-timeout": 0,
+   "connections-dropped-by-persist-timeout": 0,
+   "connections-dropped-by-finwait2-timeout": 0,
+   "keepalive-timeout": 1,
+   "keepalive-probes": 0,
+   "connections-dropped-by-keepalives": 0,
+   "connections-dropped-due-to-progress-time": 0,
+   "ack-header-predictions": 12357337,
+   "data-packet-header-predictions": 14420862,
+   "syncache": {
+    "entries-added": 331042,
+    "retransmitted": 2,
+    "duplicates": 5,
+    "dropped": 0,
+    "completed": 331042,
+    "bucket-overflow": 0,
+    "cache-overflow": 0,
+    "reset": 0,
+    "stale": 0,
+    "aborted": 0,
+    "bad-ack": 0,
+    "unreachable": 0,
+    "zone-failures": 0
+   },
+   "syncookies": {
+    "sent-cookies": 331042,
+    "received-cookies": 0,
+    "spurious-cookies": 147,
+    "failed-cookies": 0
+   },
+   "hostcache": {
+    "entries-added": 54,
+    "buffer-overflows": 0
+   },
+   "sack": {
+    "recovery-episodes": 6,
+    "segment-retransmits": 14,
+    "tso-chunk-retransmits": 0,
+    "byte-retransmits": 10201,
+    "received-blocks": 155490,
+    "sent-option-blocks": 240266,
+    "lost-retransmissions": 0,
+    "scoreboard-overflows": 0
+   },
+   "ecn": {
+    "received-ce-packets": 0,
+    "received-ect0-packets": 484,
+    "received-ect1-packets": 0,
+    "sent-ect0-packets": 4267,
+    "sent-ect1-packets": 0,
+    "handshakes": 26,
+    "congestion-reductions": 0,
+    "ace-nonect-syn": 0,
+    "ace-ect0-syn": 0,
+    "ace-ect1-syn": 0,
+    "ace-ce-syn": 0
+   },
+   "tcp-signature": {
+    "received-good-signature": 0,
+    "received-bad-signature": 0,
+    "failed-make-signature": 0,
+    "no-signature-expected": 0,
+    "no-signature-provided": 0
+   },
+   "pmtud": {
+    "pmtud-activated": 0,
+    "pmtud-activated-min-mss": 0,
+    "pmtud-failed": 0
+   },
+   "tw": {
+    "tw_responds": 4,
+    "tw_recycles": 0,
+    "tw_resets": 0
+   },
+   "TCP connection count by state": {
+    "CLOSED": 0,
+    "LISTEN": 70,
+    "SYN_SENT": 0,
+    "SYN_RCVD": 0,
+    "ESTABLISHED": 8,
+    "CLOSE_WAIT": 0,
+    "FIN_WAIT_1": 0,
+    "CLOSING": 0,
+    "LAST_ACK": 0,
+    "FIN_WAIT_2": 0,
+    "TIME_WAIT": 4
+   }
+  },
+  "udp": {
+   "received-datagrams": 17414294,
+   "dropped-incomplete-headers": 0,
+   "dropped-bad-data-length": 0,
+   "dropped-bad-checksum": 2,
+   "dropped-no-checksum": 0,
+   "dropped-no-socket": 97581,
+   "dropped-broadcast-multicast": 7519,
+   "dropped-full-socket-buffer": 0,
+   "not-for-hashed-pcb": 0,
+   "delivered-packets": 17316711,
+   "output-packets": 19916395,
+   "multicast-source-filter-matches": 0
+  },
+  "ip": {
+   "received-packets": 4908447649,
+   "dropped-bad-checksum": 0,
+   "dropped-below-minimum-size": 0,
+   "dropped-short-packets": 0,
+   "dropped-too-long": 0,
+   "dropped-short-header-length": 0,
+   "dropped-short-data": 0,
+   "dropped-bad-options": 0,
+   "dropped-bad-version": 0,
+   "received-fragments": 0,
+   "dropped-fragments": 0,
+   "dropped-fragments-after-timeout": 0,
+   "reassembled-packets": 0,
+   "received-local-packets": 51124314,
+   "dropped-unknown-protocol": 0,
+   "forwarded-packets": 3657212145,
+   "fast-forwarded-packets": 1199240589,
+   "packets-cannot-forward": 144,
+   "received-unknown-multicast-group": 0,
+   "redirects-sent": 0,
+   "sent-packets": 56177544,
+   "send-packets-fabricated-header": 0,
+   "discard-no-mbufs": 53731,
+   "discard-no-route": 0,
+   "sent-fragments": 0,
+   "fragments-created": 0,
+   "discard-cannot-fragment": 0,
+   "discard-tunnel-no-gif": 0,
+   "discard-bad-address": 0
+  },
+  "icmp": {
+   "icmp-calls": 88,
+   "errors-not-from-message": 0,
+   "output-histogram": [
+    {
+     "name": "destination unreachable",
+     "count": 84
+    },
+    {
+     "name": "time exceeded",
+     "count": 4
+    }
+   ],
+   "dropped-bad-code": 0,
+   "dropped-too-short": 0,
+   "dropped-bad-checksum": 0,
+   "dropped-bad-length": 0,
+   "dropped-multicast-echo": 0,
+   "dropped-multicast-timestamp": 0,
+   "input-histogram": [
+    {
+     "name": "echo reply",
+     "count": 1348431
+    },
+    {
+     "name": "destination unreachable",
+     "count": 4848
+    },
+    {
+     "name": "router advertisement",
+     "count": 2710
+    },
+    {
+     "name": "time exceeded",
+     "count": 3
+    }
+   ],
+   "sent-packets": 0,
+   "discard-invalid-return-address": 0,
+   "discard-no-route": 0,
+   "icmp-address-responses": "disabled"
+  },
+  "igmp": {
+   "received-messages": 0,
+   "dropped-too-short": 0,
+   "dropped-wrong-ttl": 0,
+   "dropped-bad-checksum": 0,
+   "received-membership-queries": 0,
+   "received-v3-membership-queries": 0,
+   "dropped-membership-queries": 0,
+   "received-general-queries": 0,
+   "received-group-queries": 0,
+   "received-group-source-queries": 0,
+   "dropped-group-source-queries": 0,
+   "received-membership-requests": 0,
+   "dropped-membership-reports": 0,
+   "received-membership-reports-matching": 0,
+   "received-v3-reports-no-router-alert": 0,
+   "sent-membership-reports": 0
+  },
+  "pim": {
+   "received-messages": 0,
+   "received-bytes": 0,
+   "dropped-too-short": 0,
+   "dropped-bad-checksum": 0,
+   "dropped-bad-version": 0,
+   "received-data-register-messages": 0,
+   "received-data-register-bytes": 0,
+   "received-data-register-wrong-interface": 0,
+   "received-bad-registers": 0,
+   "sent-data-register-messages": 0,
+   "sent-data-register-bytes": 0
+  },
+  "carp": {
+   "received-inet-packets": 0,
+   "received-inet6-packets": 0,
+   "dropped-wrong-ttl": 0,
+   "dropped-short-header": 0,
+   "dropped-bad-checksum": 0,
+   "dropped-bad-version": 0,
+   "dropped-short-packet": 0,
+   "dropped-bad-authentication": 0,
+   "dropped-bad-vhid": 0,
+   "dropped-bad-address-list": 0,
+   "sent-inet-packets": 0,
+   "sent-inet6-packets": 0,
+   "send-failed-memory-error": 0
+  },
+  "pfsync": {
+   "received-inet-packets": 0,
+   "received-inet6-packets": 0,
+   "input-histogram": [
+    {
+     "name": "clear-all-request",
+     "count": 0
+    },
+    {
+     "name": "state-insert-1301",
+     "count": 0
+    },
+    {
+     "name": "state-inserted-ack",
+     "count": 0
+    },
+    {
+     "name": "state-update-1301",
+     "count": 0
+    },
+    {
+     "name": "compressed-state-update",
+     "count": 0
+    },
+    {
+     "name": "uncompressed-state-request",
+     "count": 0
+    },
+    {
+     "name": "state-delete",
+     "count": 0
+    },
+    {
+     "name": "compressed-state-delete",
+     "count": 0
+    },
+    {
+     "name": "fragment-insert",
+     "count": 0
+    },
+    {
+     "name": "fragment-delete",
+     "count": 0
+    },
+    {
+     "name": "bulk-update-mark",
+     "count": 0
+    },
+    {
+     "name": "TDB-replay-counter-update",
+     "count": 0
+    },
+    {
+     "name": "end-of-frame-mark",
+     "count": 0
+    },
+    {
+     "name": "state-insert-1400",
+     "count": 0
+    },
+    {
+     "name": "state-update-1400",
+     "count": 0
+    },
+    {
+     "name": "state-insert",
+     "count": 0
+    },
+    {
+     "name": "state-update",
+     "count": 0
+    }
+   ],
+   "dropped-bad-interface": 0,
+   "dropped-bad-ttl": 0,
+   "dropped-short-header": 0,
+   "dropped-bad-version": 0,
+   "dropped-bad-auth": 0,
+   "dropped-bad-action": 0,
+   "dropped-short": 0,
+   "dropped-bad-values": 0,
+   "dropped-stale-state": 0,
+   "dropped-failed-lookup": 0,
+   "sent-inet-packets": 0,
+   "send-inet6-packets": 0,
+   "output-histogram": [
+    {
+     "name": "clear-all-request",
+     "count": 0
+    },
+    {
+     "name": "state-insert-1301",
+     "count": 0
+    },
+    {
+     "name": "state-inserted-ack",
+     "count": 0
+    },
+    {
+     "name": "state-update-1301",
+     "count": 0
+    },
+    {
+     "name": "compressed-state-update",
+     "count": 0
+    },
+    {
+     "name": "uncompressed-state-request",
+     "count": 0
+    },
+    {
+     "name": "state-delete",
+     "count": 0
+    },
+    {
+     "name": "compressed-state-delete",
+     "count": 0
+    },
+    {
+     "name": "fragment-insert",
+     "count": 0
+    },
+    {
+     "name": "fragment-delete",
+     "count": 0
+    },
+    {
+     "name": "bulk-update-mark",
+     "count": 0
+    },
+    {
+     "name": "TDB-replay-counter-update",
+     "count": 0
+    },
+    {
+     "name": "end-of-frame-mark",
+     "count": 0
+    },
+    {
+     "name": "state-insert-1400",
+     "count": 0
+    },
+    {
+     "name": "state-update-1400",
+     "count": 0
+    },
+    {
+     "name": "state-insert",
+     "count": 0
+    },
+    {
+     "name": "state-update",
+     "count": 0
+    }
+   ],
+   "discarded-no-memory": 0,
+   "send-errors": 0
+  },
+  "arp": {
+   "sent-requests": 15509,
+   "sent-failures": 2,
+   "sent-replies": 136981,
+   "received-requests": 679427,
+   "received-replies": 16693,
+   "received-packets": 698183,
+   "dropped-no-entry": 71,
+   "entries-timeout": 2459,
+   "dropped-duplicate-address": 0
+  },
+  "ip6": {
+   "received-packets": 0,
+   "dropped-below-minimum-size": 0,
+   "dropped-short-packets": 0,
+   "dropped-bad-options": 0,
+   "dropped-bad-version": 0,
+   "received-fragments": 0,
+   "dropped-fragment": 0,
+   "dropped-fragment-after-timeout": 0,
+   "dropped-fragments-overflow": 0,
+   "atomic-fragments": 0,
+   "reassembled-packets": 0,
+   "received-local-packets": 0,
+   "forwarded-packets": 0,
+   "packets-not-forwardable": 0,
+   "sent-redirects": 0,
+   "sent-packets": 0,
+   "send-packets-fabricated-header": 0,
+   "discard-no-mbufs": 0,
+   "discard-no-route": 12,
+   "sent-fragments": 0,
+   "fragments-created": 0,
+   "discard-cannot-fragment": 0,
+   "discard-scope-violations": 0,
+   "multicast-no-join-packets": 0,
+   "mbuf-statistics": {
+    "one-mbuf": 0,
+    "one-extra-mbuf": 0,
+    "two-or-more-extra-mbufs": 0
+   },
+   "dropped-header-too-long": 0,
+   "discard-tunnel-no-gif": 0,
+   "dropped-too-many-headers": 0,
+   "source-address-selection": {
+    "address-selection-failures": 0,
+    "outgoing-interface": [
+     {
+      "name": "0",
+      "count": 2
+     }
+    ],
+    "same-source": [
+     {
+      "name": "0",
+      "count": 2
+     }
+    ],
+    "rules-applied": [
+     {
+      "name": "first candidate",
+      "count": 2
+     }
+    ]
+   }
+  },
+  "icmp6": {
+   "icmp6-calls": 0,
+   "errors-not-generated-from-message": 0,
+   "errors-discarded-by-rate-limitation": 0,
+   "dropped-bad-code": 0,
+   "dropped-too-short": 0,
+   "dropped-bad-checksum": 0,
+   "dropped-bad-length": 0,
+   "dropped-no-entry": 0,
+   "errors": {
+    "no-route": 0,
+    "admin-prohibited": 0,
+    "beyond-scope": 0,
+    "address-unreachable": 0,
+    "port-unreachable": 0,
+    "packet-too-big": 0,
+    "time-exceed-transmit": 0,
+    "time-exceed-reassembly": 0,
+    "bad-header": 0,
+    "bad-next-header": 0,
+    "bad-option": 0,
+    "redirects": 0,
+    "unknown": 0,
+    "reflect": 0,
+    "too-many-nd-options": 0,
+    "bad-nd-options": 0,
+    "bad-neighbor-solicitation": 0,
+    "bad-neighbor-advertisement": 0,
+    "bad-router-solicitation": 0,
+    "bad-router-advertisement": 0,
+    "bad-redirect": 0,
+    "default-routers-overflows": 0,
+    "prefixes-overflows": 0,
+    "neighbour-entries-overflows": 0,
+    "redirect-overflows": 0,
+    "dropped-invalid-hop-limit": 0
+   },
+   "path-mtu-changes": 0
+  },
+  "rip6": {
+   "received-packets": 0,
+   "input-checksum-computation": 0,
+   "received-bad-checksum": 0,
+   "dropped-no-socket": 0,
+   "dropped-multicast-no-socket": 0,
+   "dropped-full-socket-buffer": 0,
+   "delivered-packets": 0,
+   "sent-packets": 0
+  }
+ }
+}

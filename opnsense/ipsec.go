@@ -8,15 +8,15 @@ import (
 
 type ipsecSearchResponse struct {
 	Rows []struct {
-		Phase1desc  string `json:"phase1desc"`
-		Connected   bool   `json:"connected"`
-		IkeId       string `json:"ikeid"`
-		Name        string `json:"name"`
-		InstallTime string `json:"install-time"`
-		BytesIn     int    `json:"bytes-in"`
-		BytesOut    int    `json:"bytes-out"`
-		PacketsIn   int    `json:"packets-in"`
-		PacketsOut  int    `json:"packets-out"`
+		Phase1desc  string     `json:"phase1desc"`
+		Connected   bool       `json:"connected"`
+		IkeId       string     `json:"ikeid"`
+		Name        string     `json:"name"`
+		InstallTime string     `json:"install-time"`
+		BytesIn     flexUint64 `json:"bytes-in"`
+		BytesOut    flexUint64 `json:"bytes-out"`
+		PacketsIn   flexUint64 `json:"packets-in"`
+		PacketsOut  flexUint64 `json:"packets-out"`
 	} `json:"rows"`
 	RowCount int `json:"rowCount"`
 	Total    int `json:"total"`
@@ -31,25 +31,25 @@ type ipsecPhase2 struct {
 	InstallTime int
 	RekeyTime   int
 	LifeTime    int
-	BytesIn     int
-	BytesOut    int
-	PacketsIn   int
-	PacketsOut  int
+	BytesIn     Counter
+	BytesOut    Counter
+	PacketsIn   Counter
+	PacketsOut  Counter
 }
 
 type ipsecPhase2SearchResponse struct {
 	Rows []struct {
-		Phase2desc  string `json:"phase2desc"`
-		Name        string `json:"name"`
-		SpiIn       string `json:"spi-in"`
-		SpiOut      string `json:"spi-out"`
-		InstallTime string `json:"install-time"`
-		RekeyTime   string `json:"rekey-time"`
-		LifeTime    string `json:"life-time"`
-		BytesIn     string `json:"bytes-in"`
-		BytesOut    string `json:"bytes-out"`
-		PacketsIn   string `json:"packets-in"`
-		PacketsOut  string `json:"packets-out"`
+		Phase2desc  string     `json:"phase2desc"`
+		Name        string     `json:"name"`
+		SpiIn       string     `json:"spi-in"`
+		SpiOut      string     `json:"spi-out"`
+		InstallTime string     `json:"install-time"`
+		RekeyTime   string     `json:"rekey-time"`
+		LifeTime    string     `json:"life-time"`
+		BytesIn     flexUint64 `json:"bytes-in"`
+		BytesOut    flexUint64 `json:"bytes-out"`
+		PacketsIn   flexUint64 `json:"packets-in"`
+		PacketsOut  flexUint64 `json:"packets-out"`
 	} `json:"rows"`
 }
 
@@ -59,10 +59,10 @@ type IPsec struct {
 	IkeId       string
 	Name        string
 	InstallTime int
-	BytesIn     int
-	BytesOut    int
-	PacketsIn   int
-	PacketsOut  int
+	BytesIn     Counter
+	BytesOut    Counter
+	PacketsIn   Counter
+	PacketsOut  Counter
 	Phase2      []ipsecPhase2
 }
 
@@ -118,6 +118,9 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 	}
 
 	for _, v := range resp.Rows {
+		p1Counter := func(field string, value flexUint64) Counter {
+			return c.counter(url, "rows."+v.Name+"."+field, value)
+		}
 
 		installTime, err := strconv.Atoi(v.InstallTime)
 		if err != nil {
@@ -142,21 +145,8 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 				if err != nil {
 					lifeTime = 0
 				}
-				bytesIn, err := strconv.Atoi(v2.BytesIn)
-				if err != nil {
-					bytesIn = 0
-				}
-				bytesOut, err := strconv.Atoi(v2.BytesOut)
-				if err != nil {
-					bytesOut = 0
-				}
-				packetsIn, err := strconv.Atoi(v2.PacketsIn)
-				if err != nil {
-					packetsIn = 0
-				}
-				packetsOut, err := strconv.Atoi(v2.PacketsOut)
-				if err != nil {
-					packetsOut = 0
+				p2Counter := func(field string, value flexUint64) Counter {
+					return c.counter(c.endpoints["ipsecPhase2"], "rows."+v2.Name+"."+field, value)
 				}
 				phase2Rows = append(phase2Rows, ipsecPhase2{
 					Phase2desc:  v2.Phase2desc,
@@ -166,10 +156,10 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 					InstallTime: p2InstallTime,
 					RekeyTime:   rekeyTime,
 					LifeTime:    lifeTime,
-					BytesIn:     bytesIn,
-					BytesOut:    bytesOut,
-					PacketsIn:   packetsIn,
-					PacketsOut:  packetsOut,
+					BytesIn:     p2Counter("bytes-in", v2.BytesIn),
+					BytesOut:    p2Counter("bytes-out", v2.BytesOut),
+					PacketsIn:   p2Counter("packets-in", v2.PacketsIn),
+					PacketsOut:  p2Counter("packets-out", v2.PacketsOut),
 				})
 			}
 		}
@@ -178,10 +168,10 @@ func (c *Client) FetchIPsecPhase1() (IPsecPhase1, *APICallError) {
 			IkeId:       v.IkeId,
 			Name:        v.Name,
 			InstallTime: installTime,
-			BytesIn:     v.BytesIn,
-			BytesOut:    v.BytesOut,
-			PacketsIn:   v.PacketsIn,
-			PacketsOut:  v.PacketsOut,
+			BytesIn:     p1Counter("bytes-in", v.BytesIn),
+			BytesOut:    p1Counter("bytes-out", v.BytesOut),
+			PacketsIn:   p1Counter("packets-in", v.PacketsIn),
+			PacketsOut:  p1Counter("packets-out", v.PacketsOut),
 			Connected:   parseBoolToInt(v.Connected),
 			Phase2:      phase2Rows,
 		})

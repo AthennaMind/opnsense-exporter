@@ -98,7 +98,7 @@ func (c *firewallCollector) Update(client *opnsense.Client, ch chan<- prometheus
 	}
 
 	for _, v := range data.Interfaces {
-		metricsValueMapping := map[*prometheus.Desc]int{
+		metricsValueMapping := map[*prometheus.Desc]opnsense.Counter{
 			c.inIPv4PassPackets:   v.In4PassPackets,
 			c.outIPv4PassPackets:  v.Out4PassPackets,
 			c.inIPv4BlockPackets:  v.In4BlockPackets,
@@ -109,13 +109,7 @@ func (c *firewallCollector) Update(client *opnsense.Client, ch chan<- prometheus
 			c.outIPv6BlockPackets: v.Out6BlockPackets,
 		}
 		for metric, value := range metricsValueMapping {
-			ch <- prometheus.MustNewConstMetric(
-				metric,
-				prometheus.GaugeValue,
-				float64(value),
-				v.InterfaceName,
-				c.instance,
-			)
+			sendCounter(ch, metric, prometheus.GaugeValue, value, v.InterfaceName, c.instance)
 		}
 	}
 	return nil

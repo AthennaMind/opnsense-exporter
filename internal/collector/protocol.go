@@ -123,51 +123,22 @@ func (c *protocolCollector) Update(client *opnsense.Client, ch chan<- prometheus
 		return err
 	}
 	for state, count := range data.TCPConnectionCountByState {
-		ch <- prometheus.MustNewConstMetric(
-			c.tcpConnectionCountByState, prometheus.GaugeValue, float64(count), state, c.instance,
-		)
+		sendCounter(ch, c.tcpConnectionCountByState, prometheus.GaugeValue, count, state, c.instance)
 	}
-	ch <- prometheus.MustNewConstMetric(
-		c.tcpSentPackets, prometheus.CounterValue, float64(data.TCPSentPackets), c.instance,
-	)
-
-	ch <- prometheus.MustNewConstMetric(
-		c.tcpReceivedPackets, prometheus.CounterValue, float64(data.TCPReceivedPackets), c.instance,
-	)
-
-	ch <- prometheus.MustNewConstMetric(
-		c.arpSentRequests, prometheus.CounterValue, float64(data.ARPSentRequests), c.instance,
-	)
-
-	ch <- prometheus.MustNewConstMetric(
-		c.arpReceivedRequests, prometheus.CounterValue, float64(data.ARPReceivedRequests), c.instance,
-	)
-
-	ch <- prometheus.MustNewConstMetric(
-		c.icmpCalls, prometheus.CounterValue, float64(data.ICMPCalls), c.instance,
-	)
-
-	ch <- prometheus.MustNewConstMetric(
-		c.icmpSentPackets, prometheus.CounterValue, float64(data.ICMPSentPackets), c.instance,
-	)
+	sendCounter(ch, c.tcpSentPackets, prometheus.CounterValue, data.TCPSentPackets, c.instance)
+	sendCounter(ch, c.tcpReceivedPackets, prometheus.CounterValue, data.TCPReceivedPackets, c.instance)
+	sendCounter(ch, c.arpSentRequests, prometheus.CounterValue, data.ARPSentRequests, c.instance)
+	sendCounter(ch, c.arpReceivedRequests, prometheus.CounterValue, data.ARPReceivedRequests, c.instance)
+	sendCounter(ch, c.icmpCalls, prometheus.CounterValue, data.ICMPCalls, c.instance)
+	sendCounter(ch, c.icmpSentPackets, prometheus.CounterValue, data.ICMPSentPackets, c.instance)
 	for reason, count := range data.ICMPDroppedByReason {
-		ch <- prometheus.MustNewConstMetric(
-			c.icmpDroppedByReason, prometheus.GaugeValue, float64(count), reason, c.instance,
-		)
+		sendCounter(ch, c.icmpDroppedByReason, prometheus.GaugeValue, count, reason, c.instance)
 	}
-	ch <- prometheus.MustNewConstMetric(
-		c.udpDeliveredPackets, prometheus.CounterValue, float64(data.UDPDeliveredPackets), c.instance,
-	)
-	ch <- prometheus.MustNewConstMetric(
-		c.udpOutputPackets, prometheus.CounterValue, float64(data.UDPOutputPackets), c.instance,
-	)
-	ch <- prometheus.MustNewConstMetric(
-		c.udpReceivedDatagrams, prometheus.CounterValue, float64(data.UDPReceivedDatagrams), c.instance,
-	)
+	sendCounter(ch, c.udpDeliveredPackets, prometheus.CounterValue, data.UDPDeliveredPackets, c.instance)
+	sendCounter(ch, c.udpOutputPackets, prometheus.CounterValue, data.UDPOutputPackets, c.instance)
+	sendCounter(ch, c.udpReceivedDatagrams, prometheus.CounterValue, data.UDPReceivedDatagrams, c.instance)
 	for reason, count := range data.UDPDroppedByReason {
-		ch <- prometheus.MustNewConstMetric(
-			c.udpDroppedByReason, prometheus.GaugeValue, float64(count), reason, c.instance,
-		)
+		sendCounter(ch, c.udpDroppedByReason, prometheus.GaugeValue, count, reason, c.instance)
 	}
 	return nil
 }

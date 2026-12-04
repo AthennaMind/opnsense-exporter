@@ -1,60 +1,49 @@
 package opnsense
 
-type InterfaceDetails struct {
-	Device                    string `json:"device"`
-	Driver                    string `json:"driver"`
-	Index                     string `json:"index"`
-	Flags                     string `json:"flags"`
-	PromiscuousListeners      string `json:"promiscuous listeners"`
-	SendQueueLength           string `json:"send queue length"`
-	SendQueueMaxLength        string `json:"send queue max length"`
-	SendQueueDrops            string `json:"send queue drops"`
-	Type                      string `json:"type"`
-	AddressLength             string `json:"address length"`
-	HeaderLength              string `json:"header length"`
-	LinkState                 string `json:"link state"`
-	Vhid                      string `json:"vhid"`
-	Datalen                   string `json:"datalen"`
-	MTU                       string `json:"mtu"`
-	Metric                    string `json:"metric"`
-	LineRate                  string `json:"line rate"`
-	PacketsReceived           string `json:"packets received"`
-	PacketsTransmitted        string `json:"packets transmitted"`
-	BytesReceived             string `json:"bytes received"`
-	BytesTransmitted          string `json:"bytes transmitted"`
-	OutputErrors              string `json:"output errors"`
-	InputErrors               string `json:"input errors"`
-	Collisions                string `json:"collisions"`
-	MulticastsReceived        string `json:"multicasts received"`
-	MulticastsTransmitted     string `json:"multicasts transmitted"`
-	InputQueueDrops           string `json:"input queue drops"`
-	PacketsForUnknownProtocol string `json:"packets for unknown protocol"`
-	HWOffloadCapabilities     string `json:"HW offload capabilities"`
-	UptimeAtAttachOrStatReset string `json:"uptime at attach or stat reset"`
-	Name                      string `json:"name"`
+// interfaceDetails holds the fields of one interface in
+// api/diagnostics/traffic/interface that the exporter publishes. The API
+// sends the numbers as strings. flexUint64 also accepts bare numbers, so
+// a change of that shape does not break the decode.
+type interfaceDetails struct {
+	Name                  string     `json:"name"`
+	Device                string     `json:"device"`
+	Type                  string     `json:"type"`
+	MTU                   flexUint64 `json:"mtu"`
+	PacketsReceived       flexUint64 `json:"packets received"`
+	PacketsTransmitted    flexUint64 `json:"packets transmitted"`
+	BytesReceived         flexUint64 `json:"bytes received"`
+	BytesTransmitted      flexUint64 `json:"bytes transmitted"`
+	OutputErrors          flexUint64 `json:"output errors"`
+	InputErrors           flexUint64 `json:"input errors"`
+	Collisions            flexUint64 `json:"collisions"`
+	MulticastsReceived    flexUint64 `json:"multicasts received"`
+	MulticastsTransmitted flexUint64 `json:"multicasts transmitted"`
 }
 
-// Interface is the struct returned by the OPNsense API
+// interfaceResponse is the struct returned by the OPNsense API
 // when requesting the interfaces. The response is weird json
 // that have the interface name as key and the interfaceDetails struct as value
 type interfaceResponse struct {
-	Interface map[string]InterfaceDetails `json:"interfaces"`
+	Interface map[string]interfaceDetails `json:"interfaces"`
 }
 
+// Interface holds the traffic counters of one interface. They are uint64
+// like the kernel counters they come from. A counter the API sent no
+// usable value for is not OK.
 type Interface struct {
 	Name                  string
 	Device                string
 	Type                  string
-	MTU                   int
-	PacketsReceived       int
-	PacketsTransmitted    int
-	BytesReceived         int
-	BytesTransmitted      int
-	MulticastsReceived    int
-	MulticastsTransmitted int
-	InputErrors           int
-	OutputErrors          int
-	Collisions            int
+	MTU                   Counter
+	PacketsReceived       Counter
+	PacketsTransmitted    Counter
+	BytesReceived         Counter
+	BytesTransmitted      Counter
+	MulticastsReceived    Counter
+	MulticastsTransmitted Counter
+	InputErrors           Counter
+	OutputErrors          Counter
+	Collisions            Counter
 }
 
 type Interfaces struct {
@@ -68,7 +57,7 @@ func (c *Client) FetchInterfaces() (Interfaces, *APICallError) {
 	url, ok := c.endpoints["interfaces"]
 	if !ok {
 		return data, &APICallError{
-			Endpoint:   "arp",
+			Endpoint:   "interfaces",
 			Message:    "endpoint not found in client endpoints",
 			StatusCode: 0,
 		}
@@ -79,38 +68,30 @@ func (c *Client) FetchInterfaces() (Interfaces, *APICallError) {
 		return data, err
 	}
 
-	for _, v := range resp.Interface {
+	return c.parseInterfaces(url, &resp), nil
+}
 
-		convertedValues, err := sliceIntToMapStringInt(
-			[]string{
-				v.MTU, v.BytesReceived, v.BytesTransmitted,
-				v.PacketsReceived, v.PacketsTransmitted,
-				v.MulticastsReceived, v.MulticastsTransmitted,
-				v.InputErrors, v.OutputErrors,
-				v.Collisions,
-			},
-			url,
-		)
-		if err != nil {
-			return data, err
+func (c *Client) parseInterfaces(url EndpointPath, resp *interfaceResponse) Interfaces {
+	var data Interfaces
+	for key, v := range resp.Interface {
+		counter := func(field string, value flexUint64) Counter {
+			return c.counter(url, "interfaces."+key+"."+field, value)
 		}
-
 		data.Interfaces = append(data.Interfaces, Interface{
 			Name:                  v.Name,
 			Device:                v.Device,
 			Type:                  v.Type,
-			MTU:                   convertedValues[v.MTU],
-			BytesReceived:         convertedValues[v.BytesReceived],
-			BytesTransmitted:      convertedValues[v.BytesTransmitted],
-			PacketsReceived:       convertedValues[v.PacketsReceived],
-			PacketsTransmitted:    convertedValues[v.PacketsTransmitted],
-			MulticastsReceived:    convertedValues[v.MulticastsReceived],
-			MulticastsTransmitted: convertedValues[v.MulticastsTransmitted],
-			InputErrors:           convertedValues[v.InputErrors],
-			OutputErrors:          convertedValues[v.OutputErrors],
-			Collisions:            convertedValues[v.Collisions],
+			MTU:                   counter("mtu", v.MTU),
+			PacketsReceived:       counter("packets received", v.PacketsReceived),
+			PacketsTransmitted:    counter("packets transmitted", v.PacketsTransmitted),
+			BytesReceived:         counter("bytes received", v.BytesReceived),
+			BytesTransmitted:      counter("bytes transmitted", v.BytesTransmitted),
+			MulticastsReceived:    counter("multicasts received", v.MulticastsReceived),
+			MulticastsTransmitted: counter("multicasts transmitted", v.MulticastsTransmitted),
+			InputErrors:           counter("input errors", v.InputErrors),
+			OutputErrors:          counter("output errors", v.OutputErrors),
+			Collisions:            counter("collisions", v.Collisions),
 		})
 	}
-
-	return data, nil
+	return data
 }

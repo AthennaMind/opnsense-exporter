@@ -32,9 +32,9 @@ type KeaDhcpv6LeasesResponse struct {
 }
 
 type KeaDhcpv6Lease struct {
-	Expiration           int
-	ValidLifetime        int
-	PreferredLifetime    int
+	Expiration           int64
+	ValidLifetime        int64
+	PreferredLifetime    int64
 	Hwaddr               string
 	Duid                 string
 	Hostname             string
@@ -73,22 +73,17 @@ func parseDHCPv6Leases(leases KeaDhcpv6LeasesResponse) (KeaDhcpv6Leases, *APICal
 			data.ReservedLeaseCount[row.InterfaceName] += 1
 		}
 
-		expiration := int(row.Expiration)
-		lifetime := int(row.ValidLifetime)
-		preferredLifetime := int(row.PreferredLifetime)
-		prefixLength := int(row.PrefixLength)
-
 		// Add the information in
 		data.Leases = append(data.Leases, KeaDhcpv6Lease{
 			InterfaceName:     row.InterfaceName,
 			Hostname:          row.Hostname,
 			Address:           row.Address,
-			PrefixLength:      prefixLength,
+			PrefixLength:      int(row.PrefixLength),
 			Hwaddr:            row.Hwaddr,
 			Duid:              row.Duid,
-			Expiration:        expiration,
-			PreferredLifetime: preferredLifetime,
-			ValidLifetime:     lifetime,
+			Expiration:        int64(row.Expiration),
+			PreferredLifetime: int64(row.PreferredLifetime),
+			ValidLifetime:     int64(row.ValidLifetime),
 		})
 
 		data.Interfaces[row.InterfaceName] = KeaDhcpV6InterfaceInfo{

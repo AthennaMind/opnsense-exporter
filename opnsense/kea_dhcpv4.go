@@ -28,8 +28,8 @@ type KeaDhcpv4LeasesResponse struct {
 }
 
 type KeaDhcpv4Lease struct {
-	Expiration    int
-	ValidLifetime int
+	Expiration    int64
+	ValidLifetime int64
 	Mac           string
 	MacInfo       string
 	ClientId      string
@@ -66,9 +66,6 @@ func parseDHCPv4Leases(response KeaDhcpv4LeasesResponse) (KeaDhcpv4Leases, *APIC
 			data.ReservedLeaseCount[row.InterfaceName] += 1
 		}
 
-		expiration := int(row.Expiration)
-		lifetime := int(row.ValidLifetime)
-
 		// Add the information in
 		data.Leases = append(data.Leases, KeaDhcpv4Lease{
 			InterfaceName: row.InterfaceName,
@@ -76,8 +73,8 @@ func parseDHCPv4Leases(response KeaDhcpv4LeasesResponse) (KeaDhcpv4Leases, *APIC
 			Address:       row.Address,
 			Mac:           row.Hwaddr,
 			ClientId:      row.ClientId,
-			Expiration:    expiration,
-			ValidLifetime: lifetime,
+			Expiration:    int64(row.Expiration),
+			ValidLifetime: int64(row.ValidLifetime),
 			MacInfo:       row.MacInfo,
 		})
 
