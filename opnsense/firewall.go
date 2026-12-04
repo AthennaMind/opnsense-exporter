@@ -60,6 +60,11 @@ func (c *Client) FetchPFStatsByInterface() (FirewallPFStats, *APICallError) {
 		return data, err
 	}
 
+	return c.parsePFStats(url, &resp), nil
+}
+
+func (c *Client) parsePFStats(url EndpointPath, resp *firewallPFStatsResponse) FirewallPFStats {
+	var data FirewallPFStats
 	for k, v := range resp.Interface {
 		counter := func(field string, value flexUint64) Counter {
 			return c.counter(url, "interfaces."+k+"."+field, value)
@@ -76,5 +81,5 @@ func (c *Client) FetchPFStatsByInterface() (FirewallPFStats, *APICallError) {
 			Out6BlockPackets: counter("out6_block_packets", v.Out6BlockPackets),
 		})
 	}
-	return data, nil
+	return data
 }

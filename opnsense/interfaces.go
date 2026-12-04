@@ -68,6 +68,11 @@ func (c *Client) FetchInterfaces() (Interfaces, *APICallError) {
 		return data, err
 	}
 
+	return c.parseInterfaces(url, &resp), nil
+}
+
+func (c *Client) parseInterfaces(url EndpointPath, resp *interfaceResponse) Interfaces {
+	var data Interfaces
 	for key, v := range resp.Interface {
 		counter := func(field string, value flexUint64) Counter {
 			return c.counter(url, "interfaces."+key+"."+field, value)
@@ -88,6 +93,5 @@ func (c *Client) FetchInterfaces() (Interfaces, *APICallError) {
 			Collisions:            counter("collisions", v.Collisions),
 		})
 	}
-
-	return data, nil
+	return data
 }
