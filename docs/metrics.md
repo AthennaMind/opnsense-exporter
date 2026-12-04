@@ -175,7 +175,7 @@ Protocol, interface, firewall and IPsec counters are read as uint64, like the Fr
 - A counter that goes below zero on the firewall wraps to just under 2^64, and OPNsense sends it in exponent form, for example `1.8446744073679895e+19` for UDP `delivered-packets`. That value is not a count. The series is skipped for that scrape and logged at debug level, so `rate()` does not show a jump of 1.8e19.
 - A value that is not a number at all, such as `N/A` or an object, is skipped and logged as a warning that names the endpoint and the field.
 
-Only a response whose structure changed, for example a section that is no longer an object, fails the collector. That is logged as an error and counted in `opnsense_exporter_endpoint_errors_total`. All other collectors keep running.
+Only a response whose structure changed, for example a section that is no longer an object, fails the collector. That is logged as an error and counted in `opnsense_exporter_endpoint_errors_total`. All other collectors keep running. If the API reports the same series twice, the duplicate is logged as an error and left out, and the rest of the scrape is still served.
 
 ### Unbound DNS
 

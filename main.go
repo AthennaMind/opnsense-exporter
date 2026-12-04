@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -19,6 +20,23 @@ import (
 )
 
 var version = ""
+
+// newMetricsHandler serves the registry. A metric that cannot be
+// gathered, for example a series the API reported twice, is logged as an
+// error and left out. The rest of the scrape is still served. With the
+// default handling one such series made the whole scrape fail with 500.
+func newMetricsHandler(registry prometheus.Gatherer, logger *slog.Logger) http.Handler {
+	return promhttp.HandlerFor(registry, promhttp.HandlerOpts{
+		ErrorLog:      slog.NewLogLogger(logger.Handler(), slog.LevelError),
+		ErrorHandling: promhttp.ContinueOnError,
+		// Scrapes serialize on the collector mutex. When the OPNsense
+		// host is unreachable each scrape is slow, and without this cap
+		// overlapping scrapes queue up without bound. Every queued scrape
+		// holds a goroutine, buffers and a client socket, which shows up
+		// as a fd and memory leak. Extra scrapes get 503 instead.
+		MaxRequestsInFlight: 3,
+	})
+}
 
 func main() {
 	options.Init()
@@ -139,15 +157,7 @@ func main() {
 	}
 
 	registry.MustRegister(collectorInstance)
-	handler := promhttp.HandlerFor(registry, promhttp.HandlerOpts{
-		// Scrapes serialize on the collector mutex. When the OPNsense
-		// host is unreachable each scrape is slow, and without this cap
-		// overlapping scrapes queue up without bound. Every queued scrape
-		// holds a goroutine, buffers and a client socket, which shows up
-		// as a fd and memory leak. Extra scrapes get 503 instead.
-		MaxRequestsInFlight: 3,
-	})
-	http.Handle(*options.MetricsPath, handler)
+	http.Handle(*options.MetricsPath, newMetricsHandler(registry, logger))
 
 	if *options.MetricsPath != "/" && *options.MetricsPath != "" {
 		landingConfig := web.LandingConfig{
