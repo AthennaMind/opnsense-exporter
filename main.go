@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/signal"
 	"runtime"
+	"runtime/debug"
+	"strings"
 	"syscall"
 
 	"github.com/AthennaMind/opnsense-exporter/internal/collector"
@@ -19,7 +21,21 @@ import (
 	"github.com/prometheus/exporter-toolkit/web"
 )
 
+// version is set at build time with -X main.version.
 var version = ""
+
+// buildVersion returns version. Without it, for example after go install,
+// it falls back to the module version.
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+	// goreleaser and the image report "0.0.24", Go reports "v0.0.24".
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return strings.TrimPrefix(info.Main.Version, "v")
+	}
+	return "unknown"
+}
 
 // newMetricsHandler serves the registry. A metric that cannot be
 // gathered, for example a series the API reported twice, is logged as an
@@ -39,7 +55,8 @@ func newMetricsHandler(registry prometheus.Gatherer, logger *slog.Logger) http.H
 }
 
 func main() {
-	options.Init()
+	version = buildVersion()
+	options.Init(version)
 	logger := promslog.New(options.PromLogConfig)
 
 	runtime.GOMAXPROCS(*options.MaxProcs)

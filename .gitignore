@@ -26,5 +26,9 @@ secret
 local.docker-compose.yml
 *.DS_Store
 
+# Local agent instructions
+CLAUDE.local.md
+AGENTS.override.md
+
 # IDEs
 .idea/

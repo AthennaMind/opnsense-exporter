@@ -1,0 +1,6 @@
+# gitleaks reads this file from the repository root.
+# Default rules. Add an [allowlist] entry only for a known fake
+# credential, never for a real one.
+
+[extend]
+useDefault = true
