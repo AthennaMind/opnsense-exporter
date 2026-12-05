@@ -4,12 +4,15 @@ ARG TARGETPLATFORM
 ARG BUILDPLATFORM
 ARG TARGETOS
 ARG TARGETARCH
+ARG TARGETVARIANT
 ARG Version
 
 WORKDIR /go/src/github.com/AthennaMind/opnsense-exporter
 COPY . .
 
-RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} CGO_ENABLED=0 \
+# GOARM comes from the platform variant: linux/arm/v6 builds for ARMv6.
+# Without it Go builds for ARMv7, which does not run on ARMv6 boards.
+RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} CGO_ENABLED=0 \
   go build \
   -tags osusergo,netgo \
   -ldflags "-s -w -X main.version=${Version}" \
