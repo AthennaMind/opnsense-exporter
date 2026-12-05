@@ -34,7 +34,7 @@ While the `node_exporter` must be installed on the firewall itself, this exporte
 
 **[OPNsense Exporter Dashboard](https://grafana.com/grafana/dashboards/21113)**
 
-![gateways](docs/assets/gateways.png)
+![gateways](https://raw.githubusercontent.com/AthennaMind/assets/main/opnsense-exporter/gateways.png)
 
 Finaly we have a Grafana dashboard to visualize the data from this exporter. The dashboard can be imported into Grafana by using the id `21113` or by importing the `deploy/grafana/dashboard-v1.json` file. Please give a review to the dashboard if you like our work. Thank you!
 

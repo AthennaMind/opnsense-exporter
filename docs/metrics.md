@@ -4,7 +4,7 @@ This table represent each metric and it's labels, the subsystem that it belongs,
 
 ### General 
 
-![status](assets/status.png)
+![status](https://raw.githubusercontent.com/AthennaMind/assets/main/opnsense-exporter/status.png)
 
 | Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
 | --- | --- | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ opnsense_cron_job_status | Gauge | command, description, origin, schedule | Cron
 
 ### Services 
 
-![services](assets/services.png)
+![services](https://raw.githubusercontent.com/AthennaMind/assets/main/opnsense-exporter/services.png)
 
 | Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
 | --- | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ opnsense_services_status | Gauge | name, description | Services | Service status
 
 ### Interfaces
 
-![interfaces](assets/interfaces.png)
+![interfaces](https://raw.githubusercontent.com/AthennaMind/assets/main/opnsense-exporter/interfaces.png)
 
 | Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
 | --- | --- | --- | --- | --- | --- |
@@ -110,7 +110,7 @@ Swap sizes come from `swapinfo -k` and are converted to bytes. A box without swa
 
 ### Firmware
 
-![firmware](assets/firmware.png)
+![firmware](https://raw.githubusercontent.com/AthennaMind/assets/main/opnsense-exporter/firmware.png)
 
 | Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
 | --- | --- | --- | --- | --- | --- |
@@ -127,7 +127,7 @@ opnsense_firmware_upgrade_sets | Gauge | upgrade_major_version | Firmware | Amou
 
 ### ARP
 
-![arp](assets/arp.png)
+![arp](https://raw.githubusercontent.com/AthennaMind/assets/main/opnsense-exporter/arp.png)
 
 | Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
 | --- | --- | --- | --- | --- | --- |
@@ -137,7 +137,7 @@ opnsense_protocol_arp_received_requests_total | Counter | n/a | Protocol Statist
 
 ### Gateways
 
-![gateways](assets/gateways.png)
+![gateways](https://raw.githubusercontent.com/AthennaMind/assets/main/opnsense-exporter/gateways.png)
 
 | Metric Name | Type | Labels | Subsystem | Description | Disable Flag |
 | --- | --- | --- | --- | --- | --- |
