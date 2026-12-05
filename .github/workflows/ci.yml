@@ -10,6 +10,14 @@ on:
     branches:
       - "main"
 
+permissions:
+  contents: read
+
+# One run per ref. A new push to a pull request cancels the old run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Go builds from vendor/ only: no module proxy, no toolchain download.
 # Each job also turns Go telemetry off.
 env:
@@ -22,18 +30,22 @@ jobs:
     name: Tests & Linters
     runs-on: ubuntu-latest
     steps:
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version: "1.27.3"
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # This workflow publishes the image. No cache, no cache poisoning.
+          cache: false
       - name: Turn off Go telemetry
         run: go telemetry off
-      - name: Check out code
-        uses: actions/checkout@v4
-      - name: "Run Linters"
-        uses: golangci/golangci-lint-action@v8
+      - name: Run Linters
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
-          version: latest
+          version: v2.15.0
           args: --verbose
       - name: Run tests
         run: go test -v ./...
@@ -46,14 +58,19 @@ jobs:
   build:
     name: Build & Publish on Tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the image to ghcr.io on a tag
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 1
 
       - name: Docker meta
         id: meta
-        uses: docker/metadata-action@v4
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
             ghcr.io/athennamind/opnsense-exporter
@@ -61,13 +78,13 @@ jobs:
             type=semver,pattern={{version}}
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v2
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v2
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Login to GHCR
         if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/')
-        uses: docker/login-action@v2
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
@@ -75,7 +92,7 @@ jobs:
 
       - name: Release build
         id: release_build
-        uses: docker/build-push-action@v3
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           platforms: linux/amd64,linux/arm/v6,linux/arm64
           build-args: |
@@ -84,10 +101,3 @@ jobs:
           push: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-
-permissions:
-  packages: write
-  # Required: allow read access to the content for analysis.
-  contents: read
-  # Optional: allow read access to pull requests. Use with `only-new-issues` option.
-  pull-requests: read
