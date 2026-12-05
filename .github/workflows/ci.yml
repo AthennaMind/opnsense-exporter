@@ -10,6 +10,13 @@ on:
     branches:
       - "main"
 
+# Go builds from vendor/ only: no module proxy, no toolchain download.
+# Each job also turns Go telemetry off.
+env:
+  GOFLAGS: -mod=vendor
+  GOPROXY: "off"
+  GOTOOLCHAIN: local
+
 jobs:
   tests:
     name: Tests & Linters
@@ -19,6 +26,8 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.27.3"
+      - name: Turn off Go telemetry
+        run: go telemetry off
       - name: Check out code
         uses: actions/checkout@v4
       - name: "Run Linters"

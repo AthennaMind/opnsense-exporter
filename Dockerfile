@@ -7,6 +7,11 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 ARG Version
 
+# Build from vendor/ only: no module proxy, no toolchain download, no
+# telemetry.
+ENV GOFLAGS=-mod=vendor GOPROXY=off GOTOOLCHAIN=local
+RUN go telemetry off
+
 WORKDIR /go/src/github.com/AthennaMind/opnsense-exporter
 COPY . .
 

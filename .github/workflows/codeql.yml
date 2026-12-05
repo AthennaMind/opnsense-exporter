@@ -8,6 +8,13 @@ on:
   schedule:
     - cron: '26 1 * * 3'
 
+# Go builds from vendor/ only: no module proxy, no toolchain download.
+# Each job also turns Go telemetry off.
+env:
+  GOFLAGS: -mod=vendor
+  GOPROXY: "off"
+  GOTOOLCHAIN: local
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
@@ -41,6 +48,14 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+
+    # Toolchain downloads are off, so the Go here must satisfy go.mod.
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: "1.27.3"
+    - name: Turn off Go telemetry
+      run: go telemetry off
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
