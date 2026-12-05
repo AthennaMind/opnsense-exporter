@@ -42,16 +42,12 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Get TAG
-        id: get_tag
-        run: echo TAG=${GITHUB_REF#refs/tags/} >> $GITHUB_ENV
-
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@v4
         with:
           images: |
-            ghcr.io/AthennaMind/opnsense-exporter
+            ghcr.io/athennamind/opnsense-exporter
           tags: |
             type=semver,pattern={{version}}
 
@@ -74,7 +70,7 @@ jobs:
         with:
           platforms: linux/amd64,linux/arm/v6,linux/arm64
           build-args: |
-            Version=${{ env.TAG }}
+            Version=${{ steps.meta.outputs.version }}
           context: .
           push: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/tags/') }}
           tags: ${{ steps.meta.outputs.tags }}

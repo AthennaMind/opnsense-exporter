@@ -17,6 +17,8 @@ RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} CGO_ENABLED=0 \
 
 FROM --platform=${BUILDPLATFORM:-linux/amd64} gcr.io/distroless/static-debian12:latest
 
+ARG Version
+
 LABEL org.opencontainers.image.source=https://github.com/AthennaMind/opnsense-exporter
 LABEL org.opencontainers.image.version=${Version}
 LABEL org.opencontainers.image.authors="The AthennaMind Authors admins@athennamind.com"
