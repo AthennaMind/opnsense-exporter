@@ -7,8 +7,10 @@ import (
 	"github.com/prometheus/common/promslog/flag"
 )
 
-func Init() {
+// Init parses flags and environment. version is printed by --version.
+func Init(version string) {
 	flag.AddFlags(kingpin.CommandLine, PromLogConfig)
+	kingpin.Version(version)
 	kingpin.CommandLine.UsageWriter(os.Stdout)
 	kingpin.HelpFlag.Short('h')
 	kingpin.Parse()
