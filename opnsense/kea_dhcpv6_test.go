@@ -1,11 +1,15 @@
 package opnsense
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
 
 func TestParseKeaDHCPv6Leases(t *testing.T) {
+	rowPreferred := flexInt(5400)
+	leasePreferred := int64(5400)
+
 	tests := []struct {
 		name     string
 		row      KeaDhcpv6LeasesResponse
@@ -36,7 +40,7 @@ func TestParseKeaDHCPv6Leases(t *testing.T) {
 				PoolId:               "0",
 				InterfaceDescription: "Test Interface",
 				InterfaceName:        "opt1",
-				PreferredLifetime:    5400,
+				PreferredLifetime:    &rowPreferred,
 				PrefixLength:         128,
 			}},
 		},
@@ -47,7 +51,7 @@ func TestParseKeaDHCPv6Leases(t *testing.T) {
 				Duid:              "01:23:45:67:89:ab",
 				ValidLifetime:     86400,
 				Expiration:        86400,
-				PreferredLifetime: 5400,
+				PreferredLifetime: &leasePreferred,
 				Hostname:          "test",
 				InterfaceName:     "opt1",
 				PrefixLength:      128,
@@ -85,7 +89,7 @@ func TestParseKeaDHCPv6Leases(t *testing.T) {
 				InterfaceDescription: "Test Interface",
 				InterfaceName:        "opt1",
 				IsReserved:           []string{"hwaddr"},
-				PreferredLifetime:    5400,
+				PreferredLifetime:    &rowPreferred,
 				PrefixLength:         128,
 			}},
 		},
@@ -96,7 +100,7 @@ func TestParseKeaDHCPv6Leases(t *testing.T) {
 				Duid:              "00:01:00:01:31:5f:2f:1a:01:23:45:67:89:ab",
 				ValidLifetime:     86400,
 				Expiration:        86400,
-				PreferredLifetime: 5400,
+				PreferredLifetime: &leasePreferred,
 				Hostname:          "test",
 				InterfaceName:     "opt1",
 				PrefixLength:      128,
@@ -160,8 +164,10 @@ func TestParseKeaDHCPv6Leases(t *testing.T) {
 				if lease.Expiration != tt.expected.Leases[idx].Expiration {
 					t.Errorf("unexpected expiration: %d, expected %d\n", lease.Expiration, tt.expected.Leases[idx].Expiration)
 				}
-				if lease.PreferredLifetime != tt.expected.Leases[idx].PreferredLifetime {
-					t.Errorf("unexpected preferred lifetime: %d, expected %d\n", lease.PreferredLifetime, tt.expected.Leases[idx].PreferredLifetime)
+				if lease.PreferredLifetime == nil {
+					t.Error("preferred lifetime is missing")
+				} else if *lease.PreferredLifetime != *tt.expected.Leases[idx].PreferredLifetime {
+					t.Errorf("unexpected preferred lifetime: %d, expected %d\n", *lease.PreferredLifetime, *tt.expected.Leases[idx].PreferredLifetime)
 				}
 				if lease.PrefixLength != tt.expected.Leases[idx].PrefixLength {
 					t.Errorf("unexpected prefix length: %d, expected %d\n", lease.PrefixLength, tt.expected.Leases[idx].PrefixLength)
@@ -182,5 +188,25 @@ func TestParseKeaDHCPv6Leases(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// OPNsense returns iaid as a bare JSON number. It is a uint32, so it can be
+// larger than a signed 32-bit integer.
+func TestKeaDHCPv6LeasesDecodeNumericIaid(t *testing.T) {
+	body := `{"total":1,"rowCount":1,"current":1,"rows":[{
+		"address":"2001:db8::1","prefix_len":128,"type":"IA_NA",
+		"hwaddr":"00:00:5e:00:53:01","duid":"00:03:00:01:00:00:5e:00:53:01",
+		"client_id":"","iaid":4294967295,"valid_lifetime":4000,
+		"expire":1797638418,"hostname":"host1.","state":0,"if":"igb0",
+		"if_descr":"LAN","is_reserved":["duid"],"if_name":"lan","mac_info":""
+	}],"interfaces":{"lan":"LAN"}}`
+
+	var resp KeaDhcpv6LeasesResponse
+	if err := json.Unmarshal([]byte(body), &resp); err != nil {
+		t.Fatalf("unexpected decode error: %v", err)
+	}
+	if got := resp.Rows[0].Iaid; got != 4294967295 {
+		t.Errorf("unexpected iaid: %d, expected 4294967295", got)
 	}
 }

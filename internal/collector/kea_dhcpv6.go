@@ -104,20 +104,22 @@ func (c *keaDhcpv6Collector) Update(client *opnsense.Client, ch chan<- prometheu
 			keaDhcpv6Leases.Interfaces[lease.InterfaceName].Description,
 			c.instance,
 		)
-		ch <- prometheus.MustNewConstMetric(
-			c.lease_preferred_lifetime,
-			prometheus.GaugeValue,
-			float64(lease.PreferredLifetime),
-			lease.Hostname,
-			lease.Address,
-			strconv.Itoa(lease.PrefixLength),
-			lease.Hwaddr,
-			lease.Duid,
-			lease.InterfaceName,
-			keaDhcpv6Leases.Interfaces[lease.InterfaceName].Name,
-			keaDhcpv6Leases.Interfaces[lease.InterfaceName].Description,
-			c.instance,
-		)
+		if lease.PreferredLifetime != nil {
+			ch <- prometheus.MustNewConstMetric(
+				c.lease_preferred_lifetime,
+				prometheus.GaugeValue,
+				float64(*lease.PreferredLifetime),
+				lease.Hostname,
+				lease.Address,
+				strconv.Itoa(lease.PrefixLength),
+				lease.Hwaddr,
+				lease.Duid,
+				lease.InterfaceName,
+				keaDhcpv6Leases.Interfaces[lease.InterfaceName].Name,
+				keaDhcpv6Leases.Interfaces[lease.InterfaceName].Description,
+				c.instance,
+			)
+		}
 	}
 
 	for interfaceName, reservations := range keaDhcpv6Leases.ReservedLeaseCount {
