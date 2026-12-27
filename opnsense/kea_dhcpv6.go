@@ -17,8 +17,8 @@ type KeaDhcpv6LeasesRow struct {
 	UserContext           string          `json:"user_context"`
 	SubnetId              string          `json:"subnet_id"`
 	PoolId                string          `json:"pool_id"`
-	PreferredLifetime     flexInt         `json:"pref_lifetime"`
-	Iaid                  string          `json:"iaid"`
+	PreferredLifetime     *flexInt        `json:"pref_lifetime"`
+	Iaid                  flexInt         `json:"iaid"`
 	PrefixLength          flexInt         `json:"prefix_len"`
 	HardwareType          string          `json:"hwtype"`
 	HardwareAddressSource string          `json:"hwaddr_source"`
@@ -34,7 +34,7 @@ type KeaDhcpv6LeasesResponse struct {
 type KeaDhcpv6Lease struct {
 	Expiration           int64
 	ValidLifetime        int64
-	PreferredLifetime    int64
+	PreferredLifetime    *int64 // nil when OPNsense does not report it
 	Hwaddr               string
 	Duid                 string
 	Hostname             string
@@ -73,6 +73,12 @@ func parseDHCPv6Leases(leases KeaDhcpv6LeasesResponse) (KeaDhcpv6Leases, *APICal
 			data.ReservedLeaseCount[row.InterfaceName] += 1
 		}
 
+		var preferredLifetime *int64
+		if row.PreferredLifetime != nil {
+			v := int64(*row.PreferredLifetime)
+			preferredLifetime = &v
+		}
+
 		// Add the information in
 		data.Leases = append(data.Leases, KeaDhcpv6Lease{
 			InterfaceName:     row.InterfaceName,
@@ -82,7 +88,7 @@ func parseDHCPv6Leases(leases KeaDhcpv6LeasesResponse) (KeaDhcpv6Leases, *APICal
 			Hwaddr:            row.Hwaddr,
 			Duid:              row.Duid,
 			Expiration:        int64(row.Expiration),
-			PreferredLifetime: int64(row.PreferredLifetime),
+			PreferredLifetime: preferredLifetime,
 			ValidLifetime:     int64(row.ValidLifetime),
 		})
 
