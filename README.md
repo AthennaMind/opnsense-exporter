@@ -44,6 +44,7 @@ Finaly we have a Grafana dashboard to visualize the data from this exporter. The
 |----------|:--------------------------------:|
 | GUI |      Diagnostics: ARP Table      |
 | GUI | Diagnostics: Firewall statistics |
+| GUI | Diagnostics: Log: Firewall: General |
 | GUI |       Diagnostics: Netstat       |
 | GUI |        Reporting: Traffic        |
 | GUI |     Services: Unbound (MVC)      |
@@ -70,6 +71,8 @@ Finaly we have a Grafana dashboard to visualize the data from this exporter. The
 > **Note:** The memory, swap, disk and system collectors read the same API the OPNsense dashboard widgets use, so they need `Lobby: Dashboard` too. Their endpoints are `api/diagnostics/system/system_resources`, `system_swap`, `system_disk` and `system_time`. Disk metrics need OPNsense 26.7.5 or newer. Disable each collector with `--exporter.disable-memory`, `--exporter.disable-swap`, `--exporter.disable-disk` and `--exporter.disable-system`.
 
 > **Note:** PF state usage and mbuf cluster usage require `Lobby: Dashboard`. Their endpoints are `api/diagnostics/firewall/pf_states` and `api/diagnostics/system/system_mbuf`. Disable them independently with `--exporter.disable-pf-states` and `--exporter.disable-mbuf`. Existing firewall packet metrics keep their separate `--exporter.disable-firewall` switch.
+
+> **Note:** `opnsense_firewall_status` needs the `Diagnostics: Log: Firewall: General` privilege. Without it OPNsense leaves firewall errors out of `api/core/system/status`, and the metric stays at 1.
 
 ## OPNsense settings
 
