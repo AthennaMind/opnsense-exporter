@@ -92,6 +92,21 @@ func TestFirewallStatusOK(t *testing.T) {
 			payload: `{"metadata":{"system":{"status":2,"message":"No pending messages","title":"System"},"subsystems":[]}}`,
 			want:    true,
 		},
+		{
+			name:    "subsystems format with firewall error",
+			payload: `{"metadata":{"system":{"status":"ERROR"},"subsystems":[]},"subsystems":{"firewall":{"title":"Firewall","statusCode":-1,"status":"ERROR"}}}`,
+			want:    false,
+		},
+		{
+			name:    "subsystems format with another subsystem in error",
+			payload: `{"metadata":{"system":{"status":"ERROR"},"subsystems":[]},"subsystems":{"crashreporter":{"title":"Crash Reporter","statusCode":-1,"status":"ERROR"}}}`,
+			want:    true,
+		},
+		{
+			name:    "subsystems format with empty list",
+			payload: `{"metadata":{"system":{"status":"OK"},"subsystems":[]},"subsystems":[]}`,
+			want:    true,
+		},
 	}
 
 	for _, tt := range tests {

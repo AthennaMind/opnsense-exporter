@@ -1,6 +1,8 @@
 package opnsense
 
 import (
+	"bytes"
+	"encoding/json"
 	"strconv"
 )
 
@@ -35,6 +37,27 @@ type HealthCheckResponse struct {
 			StatusCode int         `json:"statusCode"`
 		} `json:"Firewall"`
 	} `json:"metadata"`
+	Subsystems healthCheckSubsystems `json:"subsystems"`
+}
+
+// healthCheckSubsystems is the top-level subsystems section of OPNsense>=25.1.
+// It only lists subsystems that have something to report.
+type healthCheckSubsystems struct {
+	Firewall struct {
+		Status string `json:"status"`
+	} `json:"firewall"`
+}
+
+// UnmarshalJSON accepts [] as well as an object, because PHP encodes an empty
+// list of subsystems as an array.
+func (s *healthCheckSubsystems) UnmarshalJSON(b []byte) error {
+	*s = healthCheckSubsystems{}
+	if bytes.Equal(b, []byte("[]")) {
+		return nil
+	}
+
+	type plain healthCheckSubsystems
+	return json.Unmarshal(b, (*plain)(s))
 }
 
 // GetMetadataSystemStatus converts the Status field to int, handling both string and int types
@@ -95,6 +118,9 @@ func (h *HealthCheckResponse) SystemStatusOK() bool {
 func (h *HealthCheckResponse) FirewallStatusOK() bool {
 	if h.Firewall.Status != "" {
 		return h.Firewall.Status == HealthCheckStatusOK
+	}
+	if h.Subsystems.Firewall.Status != "" {
+		return h.Subsystems.Firewall.Status == HealthCheckStatusOK
 	}
 	if h.Metadata.Firewall.Status != nil {
 		return h.GetMetadataFirewallStatus() == HealthCheckStatusOK_v25_1

@@ -260,15 +260,12 @@ func (c *Collector) collectHealthMetrics(ch chan<- prometheus.Metric) error {
 		return err
 	}
 
+	c.isUp.Set(1)
 	if !systemStatus.SystemStatusOK() {
 		c.isUp.Set(0)
-		c.isUp.Collect(ch)
-		return nil
 	}
 
-	c.isUp.Set(1)
 	c.firewallHealthStatus.Set(1)
-
 	if !systemStatus.FirewallStatusOK() {
 		c.firewallHealthStatus.Set(0)
 	}
