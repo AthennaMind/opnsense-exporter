@@ -72,7 +72,7 @@ Finaly we have a Grafana dashboard to visualize the data from this exporter. The
 
 > **Note:** PF state usage and mbuf cluster usage require `Lobby: Dashboard`. Their endpoints are `api/diagnostics/firewall/pf_states` and `api/diagnostics/system/system_mbuf`. Disable them independently with `--exporter.disable-pf-states` and `--exporter.disable-mbuf`. Existing firewall packet metrics keep their separate `--exporter.disable-firewall` switch.
 
-> **Note:** `opnsense_firewall_status` needs the `Diagnostics: Log: Firewall: General` privilege. Without it OPNsense leaves firewall errors out of `api/core/system/status`, and the metric stays at 1.
+> **Note:** OPNsense filters firewall errors by privilege before calculating overall health. Without `Diagnostics: Log: Firewall: General`, a failed rule load is omitted from `api/core/system/status` and `opnsense_firewall_status` stays at 1. With this privilege, a failed rule load sets both `opnsense_firewall_status` and `opnsense_up` to 0. The privilege also lets the API user clear the firewall log.
 
 ## OPNsense settings
 
